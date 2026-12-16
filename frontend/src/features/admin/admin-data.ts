@@ -75,16 +75,25 @@ export class AdminDataStore {
 		if (section === "users") void this.users(0, "").load();
 		else if (section === "bookings") void this.bookings(0).load();
 		else if (section === "movies") void this.movies(0, "").load();
-		else void this.overview(30).load();
+		else if (section === "overview") void this.overview(30).load();
 	}
 	userUpdated(id: string, status: "ACTIVE" | "SUSPENSE") {
 		// Cancel older reads before patching every cached search/page, so late results cannot undo the write.
 		this.userPages.forEach(resource => resource.update(data => ({ ...data,
 			items: data.items.map(user => user.id === id ? { ...user, status } : user) })));
 	}
+	staffCreated() {
+		this.userPages.forEach(resource => {
+			resource.clear();
+			if (resource.observed) void resource.load(true);
+		});
+		this.reports.forEach(resource => resource.clear());
+	}
 	movieCreated() {
 		this.moviePages.forEach(resource => resource.clear());
 		this.reports.forEach(resource => resource.clear());
+		this.moviePages.forEach(resource => { if (resource.observed) void resource.load(true); });
+		this.reports.forEach(resource => { if (resource.observed) void resource.load(true); });
 		void this.movies(0, "").load(true);
 	}
 	clear() {

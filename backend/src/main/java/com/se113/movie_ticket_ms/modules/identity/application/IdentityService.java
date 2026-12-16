@@ -8,7 +8,6 @@ import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Locale;
-import java.util.Set;
 import java.util.UUID;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -71,7 +70,8 @@ public class IdentityService {
         var challenge = accounts.challenge(id).orElseThrow(IdentityService::invalidChallenge);
         var account = accounts.byId(challenge.userId()).orElseThrow(IdentityService::invalidChallenge);
         challenge = accounts.challenge(id).orElseThrow(IdentityService::invalidChallenge);
-        if (challenge.closed() || !"PENDING_VERIFICATION".equals(account.status()) || !account.email().equals(challenge.email()))
+        if (challenge.closed() || !"CUSTOMER".equals(account.role())
+                || !"PENDING_VERIFICATION".equals(account.status()) || !account.email().equals(challenge.email()))
             throw invalidChallenge();
         var now = accounts.now();
         if (!now.isBefore(challenge.expiresAt())) throw new IdentityException(400, "EXPIRED_VERIFICATION_CODE", "The verification code has expired.");
@@ -88,7 +88,8 @@ public class IdentityService {
         var challenge = accounts.challenge(id).orElseThrow(IdentityService::invalidChallenge);
         var account = accounts.byId(challenge.userId()).orElseThrow(IdentityService::invalidChallenge);
         challenge = accounts.challenge(id).orElseThrow(IdentityService::invalidChallenge);
-        if (challenge.closed() || !"PENDING_VERIFICATION".equals(account.status())) throw invalidChallenge();
+        if (challenge.closed() || !"CUSTOMER".equals(account.role())
+                || !"PENDING_VERIFICATION".equals(account.status()) || !account.email().equals(challenge.email())) throw invalidChallenge();
         var now = accounts.now();
         if (now.isBefore(challenge.createdAt().plusSeconds(60)))
             throw new IdentityException(429, "TOO_MANY_ATTEMPTS", "Wait a minute before requesting another code.");
@@ -123,7 +124,10 @@ public class IdentityService {
             accounts.linkGoogle(account.id(), subject);
             return account;
         }
-        if (accounts.byEmail(email).isPresent())
+        var matchingEmail = accounts.byEmail(email);
+        if (matchingEmail.isPresent() && !"CUSTOMER".equals(matchingEmail.get().role()))
+            throw new IdentityException(403, "ACCOUNT_UNAVAILABLE", "This account cannot sign in using Google.");
+        if (matchingEmail.isPresent())
             throw new IdentityException(409, "ACCOUNT_LINK_REQUIRED", "Sign in with your existing account before linking Google.");
         var account = accounts.create(email, null, name == null || name.isBlank() ? email : name.strip(), true, accounts.now());
         accounts.linkGoogle(account.id(), subject);
@@ -153,7 +157,7 @@ public class IdentityService {
     @Transactional
     public Account updateProfile(UUID id, String fullName, String phone) {
         var account = current(id);
-        if (!Set.of("CUSTOMER", "ADMIN", "CINEMA_STAFF").contains(account.role()))
+        if (!"CUSTOMER".equals(account.role()))
             throw new IdentityException(403, "ACCESS_DENIED", "This account cannot edit its personal profile.");
         if (fullName == null || fullName.isBlank() || fullName.strip().length() > 150)
             throw new IdentityException(400, "INVALID_PROFILE", "Enter a name of up to 150 characters.");
@@ -161,6 +165,41 @@ public class IdentityService {
         if (phone != null && !phone.matches("\\+?[0-9][0-9 ()-]{6,24}"))
             throw new IdentityException(400, "INVALID_PROFILE", "Enter a valid phone number.");
         return accounts.updateProfile(id, fullName.strip(), phone);
+    }
+
+    @Transactional
+    public Account changeWorkspacePassword(AccountIdentity principal, String currentPassword, String newPassword) {
+        var account = current(principal.accountId());
+        if (!"ADMIN".equals(account.role()) && !"CINEMA_STAFF".equals(account.role()))
+            throw new IdentityException(403, "ACCESS_DENIED", "This account cannot change a workspace password.");
+        requireCurrentSession(principal, account);
+        validatePassword(newPassword);
+        if (currentPassword == null || currentPassword.getBytes(StandardCharsets.UTF_8).length > 72
+                || account.passwordHash() == null || !passwords.matches(currentPassword, account.passwordHash()))
+            throw new IdentityException(400, "INCORRECT_CURRENT_PASSWORD", "The current password is incorrect.");
+        if (currentPassword.equals(newPassword))
+            throw new IdentityException(400, "PASSWORD_UNCHANGED", "Choose a password different from your current password.");
+        accounts.changePassword(account.id(), passwords.encode(newPassword), accounts.now());
+        return current(account.id());
+    }
+
+    @Transactional
+    public void reissueStaffPassword(AccountIdentity principal, UUID staffId, String newPassword) {
+        validatePassword(newPassword);
+        var staff = accounts.byId(staffId).filter(account -> "CINEMA_STAFF".equals(account.role())).orElseThrow(() ->
+            new IdentityException(404, "STAFF_NOT_FOUND", "This Cinema Staff account does not exist."));
+        var admin = current(principal.accountId());
+        if (!"ADMIN".equals(admin.role()))
+            throw new IdentityException(403, "ACCESS_DENIED", "Only an administrator can reset a Staff password.");
+        requireCurrentSession(principal, admin);
+        if (staff.passwordHash() != null && passwords.matches(newPassword, staff.passwordHash()))
+            throw new IdentityException(400, "PASSWORD_UNCHANGED", "Choose a different password for this Staff account.");
+        accounts.changePassword(staff.id(), passwords.encode(newPassword), accounts.now());
+    }
+
+    private static void requireCurrentSession(AccountIdentity principal, Account account) {
+        if (!account.updatedAt().equals(principal.accountVersion()))
+            throw new IdentityException(401, "SESSION_EXPIRED", "Sign in again.");
     }
 
     @Transactional
@@ -195,7 +234,7 @@ public class IdentityService {
 
     private static boolean canResetPassword(Account account) {
         return account.active() && account.emailVerifiedAt() != null
-            && Set.of("CUSTOMER", "ADMIN").contains(account.role());
+            && "CUSTOMER".equals(account.role());
     }
 
     private static String tokenHash(String token) {

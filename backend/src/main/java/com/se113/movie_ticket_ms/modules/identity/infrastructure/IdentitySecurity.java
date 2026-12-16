@@ -40,25 +40,38 @@ public class IdentitySecurity {
         String publicOrigin = frontend.replaceAll("/$", "");
         http.securityContext(config -> config.securityContextRepository(contexts))
             .addFilterAfter(new ActiveAccountFilter(identity), org.springframework.security.web.context.SecurityContextHolderFilter.class)
-            .csrf(config -> config.csrfTokenRepository(csrf))
+            .csrf(config -> config.csrfTokenRepository(csrf).ignoringRequestMatchers("/api/v1/payments/webhooks/*"))
             .requestCache(cache -> cache.disable())
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/v1/health", "/login", "/error", "/oauth2/authorization/google", "/login/oauth2/code/google").permitAll()
-                .requestMatchers("/api/v1/identity/csrf", "/api/v1/identity/register", "/api/v1/identity/login",
-                    "/api/v1/identity/email-verification/**", "/api/v1/identity/password-reset", "/api/v1/identity/password-reset/confirm").permitAll()
+                .requestMatchers("/api/v1/identity/csrf").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.POST,"/api/v1/payments/webhooks/*").permitAll()
+                // These flows start before sign-in. IdentityService validates the
+                // target account/challenge/token and restricts recovery/verification to Customers.
+                .requestMatchers(org.springframework.http.HttpMethod.POST,
+                    "/api/v1/identity/register", "/api/v1/identity/login",
+                    "/api/v1/identity/email-verification/confirm", "/api/v1/identity/email-verification/resend",
+                    "/api/v1/identity/password-reset", "/api/v1/identity/password-reset/confirm").permitAll()
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-                .requestMatchers("/api/v1/ticket-validation/**").hasRole("CINEMA_STAFF")
+                .requestMatchers("/api/v1/identity/password-change").hasAnyRole("ADMIN", "CINEMA_STAFF")
+                .requestMatchers("/api/v1/identity/email-change", "/api/v1/identity/email-change/**").hasRole("CUSTOMER")
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/booking/settings").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/movies", "/api/v1/movies/*", "/api/v1/genres", "/api/v1/showtimes", "/api/v1/showtimes/*").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/locations", "/api/v1/cinemas", "/api/v1/cinemas/*/halls").permitAll()
+                .requestMatchers("/api/v1/ticket-validation/**", "/api/v1/staff/**").hasRole("CINEMA_STAFF")
                 .anyRequest().authenticated())
             .exceptionHandling(errors -> errors
                 .authenticationEntryPoint((request, response, ex) -> {
                     response.setStatus(401);
                     response.setContentType("application/json");
-                    response.getWriter().write("{\"code\":\"UNAUTHENTICATED\",\"message\":\"Sign in to continue.\"}");
+                    response.getWriter().write("{\"code\":\"UNAUTHENTICATED\",\"message\":\"Sign in to continue.\",\"requestId\":\""
+                        + com.se113.movie_ticket_ms.shared.api.RequestCorrelation.id(request) + "\"}");
                 })
                 .accessDeniedHandler((request, response, ex) -> {
                     response.setStatus(403);
                     response.setContentType("application/json");
-                    response.getWriter().write("{\"code\":\"ACCESS_DENIED\",\"message\":\"This request is not allowed.\"}");
+                    response.getWriter().write("{\"code\":\"ACCESS_DENIED\",\"message\":\"This request is not allowed.\",\"requestId\":\""
+                        + com.se113.movie_ticket_ms.shared.api.RequestCorrelation.id(request) + "\"}");
                 }))
             .logout(logout -> logout.logoutUrl("/api/v1/identity/logout")
                 .invalidateHttpSession(true).deleteCookies("JSESSIONID")
@@ -93,14 +106,23 @@ public class IdentitySecurity {
                 .userInfoEndpoint(info -> info.oidcUserService(google))
                 .successHandler((request, response, auth) -> {
                     String path = GoogleAuthorizationRequests.safeReturnTo((String) request.getAttribute(GoogleAuthorizationRequests.RETURN_TO));
-                    response.sendRedirect(publicOrigin + path);
+                    response.sendRedirect(publicOrigin + (request.getAttribute(GoogleAuthorizationRequests.LINK_ACCOUNT) != null && "/account".equals(path)
+                        ? "/account?googleLink=success" : path));
                 })
                 .failureHandler((request, response, ex) -> {
                     String code = ex instanceof org.springframework.security.oauth2.core.OAuth2AuthenticationException oauthError
                         ? oauthError.getError().getErrorCode() : "GOOGLE_LOGIN_FAILED";
                     var allowed = Set.of("ACCOUNT_LINK_REQUIRED", "GOOGLE_EMAIL_NOT_VERIFIED", "ACCOUNT_UNAVAILABLE",
                         "GOOGLE_EMAIL_MISMATCH", "GOOGLE_ALREADY_LINKED", "LINK_REQUIRES_LOGIN", "LINK_REQUIRES_CUSTOMER");
-                    response.sendRedirect(publicOrigin + "/login?oauthError=" + (allowed.contains(code) ? code : "GOOGLE_LOGIN_FAILED"));
+                    var current = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+                    // OAuth failure clears the thread context. The original Customer
+                    // session remains the authority for returning a failed link to Profile.
+                    if (current == null) current = contexts.loadDeferredContext(request).get().getAuthentication();
+                    boolean customerSession = current != null && current.getPrincipal() instanceof
+                        com.se113.movie_ticket_ms.modules.identity.application.AccountIdentity
+                        && current.getAuthorities().stream().anyMatch(a -> "ROLE_CUSTOMER".equals(a.getAuthority()));
+                    response.sendRedirect(publicOrigin + (customerSession ? "/account?googleLinkError=" : "/login?oauthError=")
+                        + (allowed.contains(code) ? code : "GOOGLE_LOGIN_FAILED"));
                 }));
         }
         return http.build();

@@ -1,13 +1,43 @@
+G4 2026-11-28: V9 adds Showtime edit versions and unused-inventory reassignment.
+V10 adds QD27 mutation/purchase serialization and immutable captured-screening
+references, preserving original application rows. V11 derives required Movie/Hall
+foreign keys from immutable revisions. Empty targets use V1-V11 (45 RLS tables);
+an inspected V9 installation applies V10 then V11 after backup/rehearsal. Existing
+migrations are preserved. None of V9-V11 is deployed live by this work. Runtime
+contracts, rollout limitations and evidence are in docs/design/g4-scheduling.md
+and docs/reports/g4-implementation.md. Earlier notes retain historical context.
+
+G3 2026-11-28: V8 follows V7, preserving all application rows and installed sources.
+It rejects new Showtimes for archived Movies in every state, including REMOVED,
+and uses current server time for archive/duration guards. Empty targets use V1-V8;
+an inspected V7 DB receives V8 only, following backup/rehearsal and the migration
+protocol. V8 is not deployed live. Earlier delivery notes below are historical.
+
+G2 2026-11-25: V7 follows V6 and adds the RLS-protected Identity email-change
+operation results table. New empty databases use V1-V7; an installed V3-V5 bundle
+receives V6 then V7, an installed V6 receives V7 only after the documented migration
+protocol. Applied sources remain unchanged; V7 has not been applied live.
+
 # Supabase application schema
 
-[V1__movie_ticket_schema.sql](V1__movie_ticket_schema.sql) creates 22 application tables in `movie_app`, plus constraints, indexes, triggers and the backend-only `check_in_ticket` function. This is the initial schema for review; it has not been executed against Supabase. No seed data, provider credentials, Admin passwords, or encryption keys are included.
+Live deployment 2026-11-17: project `leucrucxpewlycahddvt` applied V3–V5 in one atomic Supabase migration, **20261117152331**, with private recovery schema and unchanged original-column fingerprints. [Deployment report](../../../../../../docs/database/supabase-deployment-2026-11-17.md) records source hashes, verification and pending integration. V1/V2 were installed manually; do not replay them or V3–V5 on this project simply because they are not individual Supabase history rows. Use new migrations for subsequent changes.
+
+[V1__movie_ticket_schema.sql](V1__movie_ticket_schema.sql) is the 22-table baseline. V3–V5 extend V1+V2 to a 42-table SRS/D01–D10 target; V1/V2 are unchanged. [Database alignment](../../../../../../docs/database/README.md) explains the supplied original export, generated target, migration paths and integration limits. Verified locally with 53 isolated PostgreSQL checks; the live deployment is recorded above. No credentials, Admin passwords or encryption keys are included.
 
 ## Run on Supabase
 
 For existing V1 databases, apply [V2__account_suspense_status.sql](V2__account_suspense_status.sql)
 once before deploying Admin status updates. It adds `SUSPENSE` to the permitted
 account states and preserves all existing account rows and email-verification checks.
-For a new database, run V1 followed by V2. Neither migration is applied by startup.
+For a new database, run V1 → V2 → V3 → V4 → V5, or the generated [current_db.sql](../../../../../../docs/database/current_db.sql) once on an empty application schema. For an installed complete V1+V2 schema, inspect its actual history/constraints, back up and rehearse on a copy, then apply V3 → V4 → V5. Never apply the generated creation script over an existing DB. Migrations are not applied by startup.
+
+| Migration | Scope |
+|---|---|
+| [V3](V3__versioned_settings_and_counter_sales.sql) | Versioned settings/snapshots/backfill, Staff Cinema assignment, counter/cash and Customer-only Identity guards. |
+| [V4](V4__refunds_and_admission_rights.sql) | Refund review/budget/seat claims, verified release, reversal audit, refund-aware check-in/history views. |
+| [V5](V5__reporting_and_retention_evidence.sql) | Trusted monetary sources/inputs, immutable monthly allocation/snapshots, first-day-next-open adjustments, retention/recovery evidence metadata. |
+
+V3 preflights complete V1+V2 rather than the context-only Supabase UI export, and flushes deferred consistency events before ALTER on populated Booking data. Provider occurrence dates/opening dates that are unknown are not fabricated. Backend/CSRF/provider verification and operational workers still require integration. The historical decision notes below describe their original scope; use the database alignment guide for current SQL delivery status.
 
 Open the intended project's SQL Editor, paste the complete migration and run it once on a database that has no `movie_app` schema. The script uses a transaction and never drops existing application tables. Re-running it fails deliberately instead of masking drift. `btree_gist` is required for the Hall scheduling exclusion constraint; the script enables it if absent and includes `extensions` and `public` in the creation search path for existing extension installations.
 
@@ -25,6 +55,18 @@ References: [Supabase RLS and grants](https://supabase.com/docs/guides/database/
 
 ## Transactions required in the backend
 
+D10 target accepted 2026-11-17: [ADR 0017](../../../../../../docs/adr/0017-backup-and-long-term-transaction-retention.md) covers DI-03 backup and long-term retention. G11 must design intentional-access/activity metadata and coherent archival through source contracts, encrypted external packages and searchable stable-ID indexes. Both activity and intentional detail/export access must be strictly over one calendar year old; exclude future/active/unresolved data. Only remove eligible primary details after complete isolated restore verification and a concurrent-version/access recheck, preserving SQL/reference resolution and shared masters. No automatic archive deletion is approved. Weekly full backup target RPO 7 days/RTO 24h, 8 verified weekly/12 monthly copies, separate key/config/asset recovery and payment reconciliation are planned in the [runbook](../../../../../../docs/setup/backup-and-long-term-retention.md). Physical archive/index schema and migration remain unimplemented; do not edit applied V1/V2, disable FK or cascade historical rows to simulate transfer. No SQL/data/backup operation was performed for D10.
+
+D09 target accepted 2026-11-17: [ADR 0016](../../../../../../docs/adr/0016-settings-refund-cutoff-history-and-routes.md) requires positive integer settings without approved business ceilings, initially 10/10/15/180 for seats/hold/buffer/refund. Capture refund duration/version at successful hold creation. Backfill only missing legacy refund snapshots with a one-time 180-minute transition policy and explicit migration provenance; preserve existing snapshots and original hold/history. Reject invalid/unrepresentable values and time overflow consistently, without partial publication. New refund creation is strictly before Showtime start minus the captured duration; accepted requests continue after cutoff. G7 history uses Showtime start plus 30*24 hours inclusive, while preserving upcoming/open-window retrieval and all records. These are G1/G7/G9 targets, not implemented V1 constraints or an applied migration. Inspect deployed versions before writing a new migration.
+
+Admission/refund target accepted 2026-11-17: [ADR 0013](../../../../../../docs/adr/0013-refund-admission-eligibility-and-counts.md) rejects new refund requests after first actual admission, but permits previously recorded requests to continue while unblocked rights are used. Immediately usable rights are E=N-A-R-B (original purchase, actual admissions, completed-refund seats, distinct unresolved blocked seats). Serialize first entry against request creation and all rights transitions; retain nonnegative counts without overlapping/double-counted refund sets. G7/G9 must update `check_in_ticket`, Ticket/Booking guards, status and readers together: E=0 due to blocks is not USED, safe closure restores rights within the unchanged window, and full refund creates no fictitious admissions. Staff remains count-based. V1/Java readers still implement N-A only; no SQL/application code was changed for D06.
+
+Counter-sale target accepted 2026-11-17: [ADR 0010](../../../../../../docs/adr/0010-counter-bookings-cash-and-staff-cinema.md) permits Staff-created purchases for buyers without Customer accounts, cash receipts or verified bank transfer, and one Admin-assigned Cinema per Staff. New Counter Bookings require server time within the Cinema's inclusive check-in window, including after Showtime start. V1's required Customer/future-Showtime/provider-SUCCESS checks do not implement this exception. G8 must introduce buyer/channel/assignment/receipt persistence and appropriate confirmation checks, retain online verification and historical data, and keep issuance/reprinting separate from admission. Do not satisfy constraints with fake Customer accounts or synthetic provider callbacks. No SQL was changed/applied for D03; inspect applied versions before adding a migration.
+
+Refund target accepted 2026-11-16: [ADR 0009](../../../../../../docs/adr/0009-customer-refund-approval.md) permits Customer full/partial refund requests with Admin review. Admin cannot initiate arbitrary confirmed-Booking cancellations here. V1 still prohibits confirmed-Booking transitions, preserves fixed purchase counts/amounts and allows only one reversal per Attempt/operation type; these are current implementation limits, not a complete refund model. G9 must add request/approval/audit, atomic refund-budget reservations and idempotent execution, preserving original purchase/payment/Ticket history. D05 was resolved by [ADR 0012](../../../../../../docs/adr/0012-refund-completion-seat-release.md) on 2026-11-17: completion/accounting, original Ticket-right revocation and seat release commit together only after approval plus verified refund success. Error/uncertainty keeps blocks/reservations; safe unsuccessful closure removes only its block/reservation, leaving seats BOOKED. Recover local persistence failures against the same external refund operation, without a duplicate refund or replay effects on later purchasers. D06 is now resolved by [ADR 0013](../../../../../../docs/adr/0013-refund-admission-eligibility-and-counts.md); D09 policy details are recorded in [ADR 0016](../../../../../../docs/adr/0016-settings-refund-cutoff-history-and-routes.md); G1/G9 must persist refund-policy snapshots and validated positive whole-minute settings, with explicit migration provenance. No SQL was changed or applied for D02/D05; a submitted/approved reversal is not evidence of returned funds.
+
+Target change accepted 2026-11-16: [ADR 0008](../../../../../../docs/adr/0008-versioned-booking-scheduling-settings.md) replaces permanent 10-seat/10-minute/15-minute rules with system-wide Admin settings, initialized to those values. Capture the seat limit/hold duration on each Booking at successful hold creation and the buffer on each Showtime at creation. Configuration updates affect new records only; payment retries, reloads and Showtime edits retain captured values. G1 must add version/snapshot persistence, backfill historical values and update checks/triggers/check-in limits. V1 below still implements the former fixed rules; no SQL was changed or applied for D01. Inspect applied migration history before producing the next migration rather than editing an applied V1.
+
 - Hall setup: assign a predefined layout and materialize its `seats` before creating a Showtime. Populate one `showtime_seats` row per physical seat when creating that Showtime. Any Showtime, including a draft or later removed one, locks the Hall layout permanently.
 - Seat hold: use database time for `hold_started_at`; create the Booking and all `booking_seats`, then acquire every requested seat using `SELECT ... FOR UPDATE` in a stable seat-ID order or conditional updates. Roll back the whole transaction if any seat is unavailable. The schema checks ownership and the 1–10 seat limit at commit; it does not implement the hold acquisition endpoint.
 - Expiration: a backend worker releases expired holds and ends unconfirmed Bookings together. A timestamp alone does not execute a release. Reconcile PENDING/UNKNOWN with the provider before choosing the final outcome. Retry never extends the hold.
@@ -33,7 +75,7 @@ References: [Supabase RLS and grants](https://supabase.com/docs/guides/database/
 - Provider references: `provider_order_reference` is the payment correlation code/PayPal order ID; `provider_reference` is the final bank transaction/PayPal capture reference. Deduplication includes provider and environment. Map SePay incoming-transfer amount, configured recipient account, correlation code and transaction ID to the attempt. For PayPal, order approval is not captured payment: verify the authoritative completed capture and its order association. Never store PAN or CVV, including test-card values; use provider-hosted fields.
 - SePay reversals: bank-transfer monitoring does not imply an automatic refund API. Confirm the actual provider/account capabilities during integration, and retain an auditable pending resolution if a late successful transfer cannot be fulfilled. Never mark a reversal SUCCESS merely because a request row exists.
 - Confirmation: write a verified SUCCESS event, stop the active attempt, mark the Booking CONFIRMED, mark all its seats BOOKED and insert its Ticket in one transaction. Deferred constraints require all these records to agree. Late SUCCESS must atomically reacquire all seats only if AVAILABLE; otherwise retain the payment, request a provider reversal and track it in `payment_reversals`.
-- Price: V1 uses a single Showtime base price; copy each selected seat's price into `booking_seats`. Booking total equals the sum of those seat prices. Concessions, fees, promotions and seat-specific pricing need their own agreed price model before backend integration; the frontend checkout remains a demo.
+- Price: V1 uses a single Showtime base price; copy each selected seat's price into `booking_seats`. Booking total equals the sum of those seat prices. D07 ([ADR 0014](../../../../../../docs/adr/0014-reporting-scope-and-price-sources.md), accepted 2026-11-17) confirms seat-only totals for actual online/counter purchases: no demo concession subtotal or service fee in payments, cash receipts, Ticket amounts or seat refunds. G6 must align the current demo checkout. External concession revenue/costs are separate documented Admin reporting inputs; G10 must design their storage/history/completeness without inserting fake Bookings/payment events. D08 is accepted in [ADR 0015](../../../../../../docs/adr/0015-reporting-recognition-and-closing.md): preserve trusted occurrence and verification times, recognition periods, operation/environment identity and sourced adjustments; immutable closed snapshots need filter/cutoff/version/actor. BM22 uses provider dates (server cash receipt time), BM23 ticket net uses Showtime month, external inputs use occurrence/incurred month. Original VND; actual reports exclude test sources. V1 does not yet implement reporting storage or admission-based popularity; G10 remains pending. No SQL was changed/applied for D07; future richer pricing requires a separate policy.
 - Ticket QR: generate a cryptographically random token on the backend, store its hash for lookup and authenticated encrypted ciphertext for later display, and record `qr_key_version`. Keep encryption keys outside the database. Re-encrypting with a new key preserves the original token and QR hash. Do not log plaintext QR tokens or payment credentials.
 - Check-in: Admin must enter nonnegative `check_in_opens_before_minutes` and `check_in_closes_after_minutes` per Cinema, with no universal default. Both offsets use Showtime start: `[starts_at - opening offset, starts_at + closing offset]`, inclusive. Example only: 30/15 allows 18:30–19:15 for a 19:00 Showtime. The authenticated staff workflow previews the QR without consuming anything, then confirms a group through `check_in_ticket`. The function checks the Cinema's current settings using server wall-clock time after acquiring locks, rejects early/late or excess entries, updates the count and writes its log atomically. A retry returns the original result without recounting; a later group uses a new request ID and must still be inside the window.
 
@@ -44,3 +86,20 @@ The migration does not configure scheduled workers, deliver verification email, 
 ## Validation status
 
 The SQL has been reviewed for table ownership, foreign keys, state checks and transaction boundaries. Execution and concurrency tests are still required on an isolated PostgreSQL/Supabase test database before applying it to the project database. No live database was changed while producing this file.
+# G1 incremental delivery (2026-11-19)
+
+V6 adds finite timestamp checks for settings publication, Booking holds and
+Showtime schedules. V1–V5 are preserved byte-for-byte. For the installed bundled
+V3–V5 deployment, rehearse and apply V6 only after the recovery/inspection protocol
+in `docs/database/g0-migration-readiness.md`. V6 changes no snapshot, deadline,
+version reference, provenance or historical relationship. It fails atomically if
+existing infinite timestamps require explicit investigation.
+
+V3 already replaced the fixed seat/hold/buffer checks, creation guards and legacy
+backfill; V4 replaced the old consistency/check-in functions. Current count checks
+follow captured max seats and purchased usable rights. The original V1 error text
+`1-10` remains solely in the preserved migration, superseded by V4 at installation.
+Do not edit or rerun V3 to perform a new backfill. Its one-time legacy refund policy
+is 180 with `LEGACY_10_10_REFUND_TRANSITION_180` provenance, independent of later
+global values. An attempted replay fails and leaves all captured values unchanged.
+

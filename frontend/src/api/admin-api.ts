@@ -4,13 +4,17 @@ export type AdminOverview = {
 	current: { bookings: number; revenue: number }; previous: { bookings: number; revenue: number };
 	revenue: RevenueDay[]; previousRevenue: RevenueDay[];
 	recentBookings: { id: string; customer: string; movie: string; createdAt: string; seats: number; amount: number; currency: string; status: string }[];
-	topMovies: { id: string; title: string; poster: string; genre: string; seats: number }[];
-	genres: { name: string; seats: number }[];
+	topMovies: { id: string; title: string; poster: string; genre: string; admissions: number }[];
+	genres: { name: string; admissions: number }[];
 };
 
 export class AdminAccessError extends Error {
 	status: number;
 	constructor(status: number) { super("Admin access is required."); this.status = status; }
+}
+export class AdminRequestError extends Error {
+	details: Record<string,unknown>;
+	constructor(message:string,details:Record<string,unknown>){super(message);this.details=details;}
 }
 
 export type AdminUser = { id: string; fullName: string; email: string; role: string; status: string; emailVerified: boolean; createdAt: string };
@@ -19,11 +23,11 @@ export type AdminMovie = { id: string; title: string; slug: string; description:
 export type CreateAdminMovie = Pick<AdminMovie, "title" | "slug" | "description" | "durationMinutes" | "ageRating" | "posterUrl" | "releaseDate" | "genres">;
 export type AdminPage<T> = { items: T[]; total: number; page: number; size: number };
 
-async function adminResponse(response: Response) {
+export async function adminResponse(response: Response) {
 	if (response.status === 401 || response.status === 403) throw new AdminAccessError(response.status);
 	if (!response.headers.get("content-type")?.includes("json")) throw new Error("The admin service is unavailable. Please try again.");
 	const body = await response.json();
-	if (!response.ok) throw new Error(typeof body?.message === "string" ? body.message : "The request could not be completed. Please try again.");
+	if (!response.ok) throw new AdminRequestError(typeof body?.message === "string" ? body.message : "The request could not be completed. Please try again.",body);
 	return body;
 }
 
@@ -102,3 +106,26 @@ export async function getAdminOverview(days: number, signal: AbortSignal): Promi
 		throw new Error("The dashboard service returned an unexpected response.");
 	return body;
 }
+
+export async function mutateAdmin(path: string, method: string, input?: unknown) {
+ const csrf = await adminResponse(await fetch("/api/v1/identity/csrf", { credentials: "include", cache: "no-store" }));
+ return adminResponse(await fetch(path, { method, credentials: "include", cache: "no-store",
+  headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": csrf.token }, body: input === undefined ? undefined : JSON.stringify(input) }));
+}
+export const editAdminMovie = (id: string, input: CreateAdminMovie): Promise<AdminMovie> => mutateAdmin(`/api/v1/admin/movies/${id}`, "PUT", input);
+export const archiveAdminMovie = (id: string): Promise<AdminMovie> => mutateAdmin(`/api/v1/admin/movies/${id}/archive`, "POST");
+
+export const createAdminStaff = (input: { fullName: string; email: string; password: string }): Promise<AdminUser> =>
+	mutateAdmin("/api/v1/admin/users/staff", "POST", input);
+
+export async function resetStaffPassword(id: string, newPassword: string) {
+	const result = await mutateAdmin(`/api/v1/admin/users/staff/${encodeURIComponent(id)}/password-reset`, "POST", { newPassword });
+	if (result?.status !== "STAFF_PASSWORD_RESET") throw new Error("The admin service returned an unexpected response.");
+}
+
+export type StaffAssignment = { staffId: string; cinemaId: string | null; version: number; changedAt: string | null };
+export async function getStaffAssignment(id: string, signal: AbortSignal): Promise<StaffAssignment> {
+	return adminResponse(await fetch("/api/v1/admin/staff/" + encodeURIComponent(id) + "/cinema", { cache: "no-store", signal }));
+}
+export const saveStaffAssignment = (id: string, cinemaId: string, expectedVersion: number): Promise<StaffAssignment> =>
+	mutateAdmin("/api/v1/admin/staff/" + encodeURIComponent(id) + "/cinema", "PUT", { cinemaId, expectedVersion });

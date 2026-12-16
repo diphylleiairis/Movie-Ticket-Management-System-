@@ -1,9 +1,19 @@
+G2 update 2026-11-25: profile mutations now enforce Customer-only at the service.
+Admin/Staff menus omit Edit profile; direct `/account` shows read-only account text
+with no profile form or Customer ticket requests. Prior pending notes below are historical.
+
 # Customer account and My Tickets
 
+Target update 2026-11-17: [ADR 0010](../adr/0010-counter-bookings-cash-and-staff-cinema.md) authorizes a separate Staff counter-sale/print workflow for G8. The currently deferred/disabled Staff dashboard described below is implementation status, not a permanent business prohibition. Counter buyer details are separate from Customer accounts; counter printing must not reuse or bypass the principal-owned My Tickets endpoint. No Staff UI or profile behavior was changed in this documentation update.
+
 The header's Customer icon opens `/account`; anonymous visitors go to login
-with their current page preserved as the return destination. Admin and Cinema Staff
-icons open an account dropdown with Edit profile (`/account`). Admin also has an
-Admin dashboard link (`/admin`). Owner decision (2026-10-25): defer the Staff
+with their current page preserved as the return destination. Target decision
+2026-11-17, D04 ([ADR 0011](../adr/0011-customer-profile-and-password-reset-roles.md)):
+Admin and Cinema Staff menus have no Edit profile action, and direct navigation
+must not provide them an editable profile form. Session identity may still support
+their role display and workspace navigation; Admin retains its dashboard link
+(`/admin`). G2 enforces these boundaries in the service and UI.
+Historical decision (2026-10-25): defer the Staff
 dashboard; its dropdown entry is disabled and labelled Coming soon, without linking
 to an unimplemented route. The dropdown closes on navigation, outside click,
 focus leaving it, or Escape; Escape returns focus to the account icon.
@@ -18,19 +28,31 @@ and responsive layout. Account and ticket errors are shown independently.
 
 ## Profile (ID-05)
 
+G0 policy update 2026-11-18: [ADR 0019](../adr/0019-email-change-verification-and-session-policy.md)
+and [target HTTP contract](g0-http-contracts.md) define separate verified email
+change (six digits/ten minutes/five attempts, sixty-second resend), preserving
+the refreshed initiating session and revoking other sessions/old reset tokens.
+G2 implements this as a separate form under Customer Profile; see
+[email-change contract](email-change.md).
+
 Identity exposes authenticated `GET /api/v1/identity/profile` and CSRF-protected
-`POST /api/v1/identity/profile` with `{fullName, phone}`. Owner decision (2026-10-25):
-active Customers, Admins and Cinema Staff may update their own name and phone.
+`POST /api/v1/identity/profile` with `{fullName, phone}`. Owner decision (2026-11-17,
+D04) replaces the 2026-10-25 editing rule: only authenticated active Customers
+may update their own name and phone; Admin/Staff mutations must be rejected at
+the backend even when called directly. No profile role is inferred from a UI menu.
 The principal determines the account ID; clients cannot select another account or
 change its role, status, email or password through this endpoint. Names are trimmed,
 required, and limited to 150 characters; phone is optional and validated server-side.
 The current session is refreshed to the updated account version after saving;
 other sessions follow the existing account-version invalidation rule.
 
-Email is displayed read-only. Verified email change remains a separate ID-05
-workflow and is not implemented by this form. Updates preserve identity, provider
-links and historical Booking/Ticket snapshots. Admin and Staff see only their
-profile form; Customer ticket content and requests are omitted for those roles.
+Email is displayed read-only in the name/phone form. A separate ID-05 email-change
+form requests/verifies the new address. Updates preserve identity, provider
+links and historical Booking/Ticket snapshots. Admin and Staff must have no editable
+profile form; Customer ticket content and requests remain omitted for those roles.
+Their Forgot password eligibility is also removed under ADR 0011: only eligible
+Customers can request/redeem recovery tokens. G2 migrated executable coverage to
+the Customer-only policy; [execution](../reports/g2-implementation.md) records results.
 
 ## Tickets (TCK-01/02)
 
@@ -55,10 +77,16 @@ The page polls every 30 seconds and on focus; expiry uses server time plus elaps
 monotonic browser time between refreshes. These visual states do not authorize
 admission; the Ticket Validation backend remains authoritative.
 
-All upcoming tickets are retained regardless of purchase age. Past tickets within
-30 days of issuance remain in normal history; older past records are omitted,
-never deleted. The API includes the open check-in window after start even for an
-old purchase so a customer can still retrieve their code at the entrance.
+My Tickets reads purchased, admitted, refunded, blocked and remaining counts from
+the authoritative admission rights view. An unresolved refund that leaves zero
+usable rights displays **Awaiting refund**. A full refund displays **Refunded**.
+Once safe closure restores rights, the original QR can be used during the Cinema
+window. See [ADR 0013](../adr/0013-refund-admission-eligibility-and-counts.md).
+
+The reader uses database time and includes upcoming Tickets, Tickets through the
+inclusive check-in window, and recent Tickets through Showtime start plus 720
+hours inclusive. The list omits older Tickets without deleting records. See
+[ADR 0016](../adr/0016-settings-refund-cutoff-history-and-routes.md).
 
 QR recovery uses the V1 ciphertext fields, never the lookup hash as a QR value.
 `TICKET_QR_KEYS` is a backend-only JSON map of key version to Base64-encoded
@@ -70,21 +98,29 @@ issuer must use this same format and a fresh random IV per encryption. Missing,
 wrong or corrupt keys leave ticket details visible with `QR unavailable`; the
 reader does not generate replacement credentials or issue new tickets.
 
-Checkout remains a payment preview and does not issue tickets. Real ticket issuance
-and staff check-in endpoints are outside this read/profile change. Empty accounts
-show an empty state rather than fabricated purchased tickets.
+Verified G6 checkout issues the Ticket and QR. Customers recover it in My Tickets after signing in again. Empty accounts show an empty state.
+
+## Customer refunds
+
+My Tickets opens a seat-specific refund form for a Booking. The server provides
+the captured cutoff and original prices, then checks eligibility again at
+submission. The refund request history shows pending review, decision,
+processing, awaiting verification and final outcomes. See
+[the G9 runtime contract](g9-customer-refunds.md).
 
 ## Verification
 
 Backend: `IdentityProfileTests`, `MyTicketsTests`, `TicketQrTokensTests`; opt-in
 `IdentityIntegrationTests` covers persistence, CSRF and session refresh. TestCafe
 `account.test.js` uses deterministic mocked API responses for profile editing,
-QR states, filters, mobile width and anonymous redirects. It also covers Admin/Staff
-dropdowns, dashboard availability, keyboard/outside-click dismissal and saving
-their own profile without requesting Customer tickets. `IdentityProfileTests`
-covers all three roles, invalid fields and suspended-account denial; the opt-in
-integration suite checks provisioned-role updates retain identity, session, CSRF
-and role boundaries. `account-session.test.js` holds Identity responses until after
+QR states, filters, mobile width and anonymous redirects. Admin/Staff cases now
+assert denied writes/no edit UI while retaining menu/workspace/session checks.
+`IdentityProfileTests` and integration role cases enforce Customer-only success
+under [IAR-01–12](../../tests/test-cases/identity-role-boundaries.md).
+`email-change.test.js` checks dispatch/code/expiry/resend failures and retry keys
+with mocked HTTP; `identity.test.js` covers the successful email/Google journey
+against the real backend with local provider fixtures.
+`account-session.test.js` holds Identity responses until after
 the profile click to reproduce the pending-session redirect regression, and checks
 error/malformed-response retry, confirmed anonymous access and logout. Run the UI suite with
 `npm run test:e2e:pages`; it also retains the existing page-recovery scenarios.

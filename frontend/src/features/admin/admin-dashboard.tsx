@@ -8,25 +8,23 @@ import {
 } from "react-router-dom";
 import {
 	ArrowDownRight,
-	ArrowLeft,
 	ArrowUpRight,
 	CalendarDays,
 	ChevronDown,
 	Clapperboard,
 	Download,
 	LayoutDashboard,
-	LogOut,
-	Menu,
 	Search,
-	ShieldCheck,
+	Settings,
 	Ticket,
 	TrendingUp,
 	Users,
 	Wallet,
-	X,
 } from "lucide-react";
 import { type AdminOverview, type RevenueDay } from "../../api/admin-api";
 import { signOut, type SessionUser } from "../../api/identity-api";
+import WorkspaceLayout from "../../shared/workspace-layout";
+import WorkspacePasswordAction from "../identity/workspace-password-action";
 import { useAdminDataStore, useAdminResource } from "./admin-data";
 import { AdminRefreshNotice } from "./admin-workspace";
 
@@ -67,7 +65,7 @@ function Change({ value, previous }: { value: number; previous: number }) {
 				{value ? "First activity this period" : "No activity this period"}
 			</span>
 		);
-	const change = ((value - previous) / previous) * 100;
+	const change = ((value - previous) / Math.abs(previous)) * 100;
 	return (
 		<span
 			className={`inline-flex items-center gap-1 text-[11px] ${change < 0 ? "text-[#b66b44]" : "text-[#168577]"}`}
@@ -93,6 +91,7 @@ function Metric({
 	points?: number[];
 }) {
 	const max = Math.max(...(points || []), 1);
+	const min = Math.min(...(points || []), 0);
 	return (
 		<article className={`${card} min-w-0 p-5`}>
 			<div className="flex items-center justify-between text-xs text-[#596277]">
@@ -113,7 +112,7 @@ function Metric({
 							points={points
 								.map(
 									(p, i) =>
-										`${(i / (points.length - 1)) * 88},${37 - (p / max) * 33}`,
+										`${(i / (points.length - 1)) * 88},${37 - ((p - min) / (max - min)) * 33}`,
 								)
 								.join(" ")}
 							fill="none"
@@ -156,13 +155,15 @@ function RevenueChart({ data, days }: { data: AdminOverview; days: number }) {
 		previous = aggregate(previous);
 	}
 	const max = Math.max(...current, ...previous, 1) * 1.15;
+	const min = Math.min(...current, ...previous, 0) * 1.15;
+	const plotY = (value: number) => 190 - ((value - min) / (max - min)) * 160;
 	const line = (values: number[]) =>
 		values.length === 1
-			? `M50,${190 - (values[0] / max) * 160} L720,${190 - (values[0] / max) * 160}`
+			? `M50,${plotY(values[0])} L720,${plotY(values[0])}`
 			: values
 					.map(
 						(value, i) =>
-							`${i ? "L" : "M"}${50 + (i / (values.length - 1)) * 670},${190 - (value / max) * 160}`,
+							`${i ? "L" : "M"}${50 + (i / (values.length - 1)) * 670},${plotY(value)}`,
 					)
 					.join(" ");
 	return (
@@ -177,7 +178,7 @@ function RevenueChart({ data, days }: { data: AdminOverview; days: number }) {
 						Revenue performance
 					</h2>
 					<p className="mt-1 text-[11px] text-[#8a93a5]">
-						A bigger picture, one booking at a time.
+						Verified collections less completed refunds.
 					</p>
 				</div>
 				<div className="flex rounded-md bg-[#f4f5f8] p-1">
@@ -218,7 +219,7 @@ function RevenueChart({ data, days }: { data: AdminOverview; days: number }) {
 				viewBox="0 0 740 225"
 				className="mt-3 block w-full"
 				role="img"
-				aria-label={`${weekly ? "Weekly" : "Daily"} confirmed booking revenue in VND, compared with the previous period`}
+				aria-label={`${weekly ? "Weekly" : "Daily"} net revenue in VND, compared with the previous period`}
 			>
 				<defs>
 					<linearGradient id="revenue-fill" x1="0" y1="0" x2="0" y2="1">
@@ -236,12 +237,12 @@ function RevenueChart({ data, days }: { data: AdminOverview; days: number }) {
 							stroke="#edf0f4"
 						/>
 						<text x="3" y={194 - i * 40} fontSize="10" fill="#939bad">
-							{compact((max * i) / 4)}
+							{compact(min + ((max - min) * i) / 4)}
 						</text>
 					</g>
 				))}
 				<path
-					d={`${line(current)} L720,190 L50,190 Z`}
+					d={`${line(current)} L720,${plotY(0)} L50,${plotY(0)} Z`}
 					fill="url(#revenue-fill)"
 				/>
 				<path
@@ -280,9 +281,6 @@ function RevenueChart({ data, days }: { data: AdminOverview; days: number }) {
 				})}
 			</svg>
 			<div className="mt-2 border-0 border-t border-solid border-[#edf0f4] pt-3 text-[10px] text-[#8a93a5]">
-				{data.current.revenue
-					? "Confirmed bookings only"
-					: "No confirmed VND revenue in this period"}{" "}
 				<span className="mx-2">·</span> All amounts in VND{" "}
 				<span className="mx-2">·</span> Vietnam time
 			</div>
@@ -291,12 +289,12 @@ function RevenueChart({ data, days }: { data: AdminOverview; days: number }) {
 }
 
 function GenreChart({ data }: { data: AdminOverview }) {
-	const total = data.genres.reduce((sum, genre) => sum + genre.seats, 0);
+	const total = data.genres.reduce((sum, genre) => sum + genre.admissions, 0);
 	const genres = data.genres.slice(0, 4);
 	if (data.genres.length > 4)
 		genres.push({
 			name: "Other genres",
-			seats: data.genres.slice(4).reduce((sum, genre) => sum + genre.seats, 0),
+			admissions: data.genres.slice(4).reduce((sum, genre) => sum + genre.admissions, 0),
 		});
 
 	return (
@@ -305,10 +303,10 @@ function GenreChart({ data }: { data: AdminOverview }) {
 			aria-labelledby="genre-title"
 		>
 			<h2 id="genre-title" className="text-sm font-semibold">
-				What fills the seats
+				Admissions by genre
 			</h2>
 			<p className="mt-1 text-[11px] text-[#8a93a5]">
-				Purchased seats by primary movie genre
+				Accepted admissions by primary movie genre
 			</p>
 			<div className="my-auto flex items-center justify-center gap-5 py-6">
 				<div className="relative h-36 w-36 shrink-0">
@@ -317,8 +315,8 @@ function GenreChart({ data }: { data: AdminOverview }) {
 						className="h-full w-full -rotate-90"
 						role="img"
 						aria-label={
-							genres.map((g) => `${g.name}: ${g.seats} seats`).join(", ") ||
-							"No purchased seats"
+							genres.map((g) => `${g.name}: ${g.admissions} admissions`).join(", ") ||
+							"No accepted admissions"
 						}
 					>
 						<circle
@@ -330,11 +328,11 @@ function GenreChart({ data }: { data: AdminOverview }) {
 							strokeWidth="12"
 						/>
 						{genres.map((genre, i) => {
-							const length = (genre.seats / total) * 307.88;
+							const length = (genre.admissions / total) * 307.88;
 							const start =
 								(genres
 									.slice(0, i)
-									.reduce((sum, entry) => sum + entry.seats, 0) /
+									.reduce((sum, entry) => sum + entry.admissions, 0) /
 									total) *
 								307.88;
 							return (
@@ -355,7 +353,7 @@ function GenreChart({ data }: { data: AdminOverview }) {
 					<div className="absolute inset-0 flex flex-col items-center justify-center">
 						<strong className="text-2xl font-semibold">{compact(total)}</strong>
 						<span className="mt-1 text-[10px] text-[#8a93a5]">
-							seats booked
+							admissions
 						</span>
 					</div>
 				</div>
@@ -374,7 +372,7 @@ function GenreChart({ data }: { data: AdminOverview }) {
 									<span className="truncate">{genre.name}</span>
 								</span>
 								<strong className="font-medium">
-									{Math.round((genre.seats / total) * 100)}%
+									{Math.round((genre.admissions / total) * 100)}%
 								</strong>
 							</div>
 						))
@@ -533,10 +531,10 @@ function TopMovies({ data }: { data: AdminOverview }) {
 				<h2 id="movies-title" className="text-sm font-semibold">
 					Top of the watchlist
 				</h2>
-				<span className="text-[9px] tracking-wider text-[#8a93a5]">SEATS</span>
+				<span className="text-[9px] tracking-wider text-[#8a93a5]">ADMISSIONS</span>
 			</div>
 			<p className="mt-1 text-[11px] text-[#8a93a5]">
-				Most booked movies this period
+				Most watched movies this period
 			</p>
 			<div className="mt-5 space-y-4">
 				{data.topMovies.map((movie, i) => (
@@ -566,7 +564,7 @@ function TopMovies({ data }: { data: AdminOverview }) {
 							<p className="mt-1 text-[10px] text-[#8a93a5]">{movie.genre}</p>
 						</div>
 						<strong className="text-xs font-medium">
-							{number(movie.seats)}
+							{number(movie.admissions)}
 						</strong>
 					</div>
 				))}
@@ -575,72 +573,18 @@ function TopMovies({ data }: { data: AdminOverview }) {
 				<div className="grid min-h-48 place-items-center text-center text-xs leading-5 text-[#8992a3]">
 					<div>
 						<Clapperboard size={26} className="mb-3 text-[#b4bdca]" />
-						<p>
-							Confirmed bookings will bring
-							<br />
-							your top movies into focus.
-						</p>
+						<p>No accepted admissions in this period.</p>
 					</div>
 				</div>
 			)}
-			<a
-				href="#revenue"
+			<Link
+				to="/admin/reports"
 				className="mt-5 flex items-center gap-2 border-0 border-t border-solid border-[#edf0f4] pt-4 text-[11px] text-[#148477] no-underline hover:underline"
 			>
-				Explore revenue performance <ArrowUpRight size={13} />
-			</a>
+				Open revenue reports <ArrowUpRight size={13} aria-hidden="true" />
+			</Link>
 		</section>
 	);
-}
-
-function exportReport(data: AdminOverview) {
-	// Prefix spreadsheet formulas; quote every field, including user-controlled titles and names.
-	const cell = (value: string | number) =>
-		`"${String(value)
-			.replace(/^[\s=+@-]/, "'$&")
-			.replaceAll('"', '""')}"`;
-	const rows = [
-		["Report period", data.from, data.through],
-		["Total users", data.users],
-		["Active movies", data.activeMovies],
-		["Bookings", data.current.bookings],
-		["Confirmed revenue", data.current.revenue, "VND"],
-		[],
-		["Date", "Confirmed revenue (VND)"],
-		...data.revenue.map((day) => [day.date, day.revenue]),
-		[],
-		[
-			"Recent booking ID",
-			"Customer",
-			"Movie",
-			"Booked at",
-			"Seats",
-			"Amount",
-			"Currency",
-			"Status",
-		],
-		...data.recentBookings.map((row) => [
-			row.id,
-			row.customer,
-			row.movie,
-			row.createdAt,
-			row.seats,
-			row.amount,
-			row.currency,
-			row.status,
-		]),
-	];
-	const url = URL.createObjectURL(
-		new Blob(
-			["\uFEFF" + rows.map((row) => row.map(cell).join(",")).join("\r\n")],
-			{ type: "text/csv;charset=utf-8;" },
-		),
-	);
-	const anchor = document.createElement("a");
-	anchor.href = url;
-	anchor.download = `cinema-report-${data.from}-${data.through}.csv`;
-	anchor.click();
-	setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function DashboardReport({ days, query }: { days: number; query: string }) {
@@ -672,14 +616,12 @@ function DashboardReport({ days, query }: { days: number; query: string }) {
 							{data.through.slice(0, 4)}
 						</span>
 					)}
-					<button
-						disabled={!data}
-						onClick={() => data && exportReport(data)}
-						className="inline-flex items-center gap-2 rounded-md border-0 bg-[#148477] px-4 py-2.5 text-xs text-white hover:bg-[#106e64] disabled:cursor-wait disabled:opacity-50"
+					<Link to="/admin/reports"
+						className="inline-flex items-center gap-2 rounded-md bg-[#148477] px-4 py-2.5 text-xs text-white no-underline hover:bg-[#106e64]"
 					>
-						<Download size={14} />
-						Export report
-					</button>
+						<Download size={14} aria-hidden="true" />
+						Open reports
+					</Link>
 				</div>
 			</div>
 			{!data && !error && (
@@ -729,7 +671,7 @@ function DashboardReport({ days, query }: { days: number; query: string }) {
 							}
 						/>
 						<Metric
-							title="Total bookings"
+							title="Paid bookings"
 							value={number(data.current.bookings)}
 							icon={<Ticket size={16} />}
 							footer={
@@ -740,7 +682,7 @@ function DashboardReport({ days, query }: { days: number; query: string }) {
 							}
 						/>
 						<Metric
-							title="Total revenue"
+							title="Net revenue"
 							value={compactMoney(data.current.revenue)}
 							icon={<Wallet size={16} />}
 							footer={
@@ -770,19 +712,23 @@ function DashboardReport({ days, query }: { days: number; query: string }) {
 	);
 }
 
+const sections = [
+	{ id: "overview", label: "Overview", to: "/admin", icon: LayoutDashboard },
+	{ id: "movies", label: "Movie", to: "/admin/movies", icon: Clapperboard },
+	{ id: "users", label: "User", to: "/admin/users", icon: Users },
+	{ id: "bookings", label: "Booking", to: "/admin/bookings", icon: Ticket },
+	{ id: "reports", label: "Reports", to: "/admin/reports", icon: TrendingUp },
+	{ id: "refunds", label: "Refund requests", to: "/admin/refunds", icon: Ticket },
+	{ id: "settings", label: "Settings", to: "/admin/settings", icon: Settings },
+	{ id: "venues", label: "Venues", to: "/admin/venues", icon: LayoutDashboard },
+	{ id: "showtimes", label: "Showtimes", to: "/admin/showtimes", icon: CalendarDays },
+];
+
 export default function AdminDashboard({ user }: { user: SessionUser }) {
 	const store = useAdminDataStore();
 	const [query, setQuery] = useState("");
-	const [mobileMenu, setMobileMenu] = useState(false);
 	const { pathname } = useLocation();
-	const active =
-		pathname === "/admin/movies"
-			? "movies"
-			: pathname === "/admin/users"
-				? "users"
-				: pathname === "/admin/bookings"
-					? "bookings"
-					: "overview";
+	const active = sections.find(section => section.to === pathname)?.id ?? "overview";
 	const [loggingOut, setLoggingOut] = useState(false);
 	const [logoutError, setLogoutError] = useState("");
 	const navigate = useNavigate();
@@ -797,178 +743,40 @@ export default function AdminDashboard({ user }: { user: SessionUser }) {
 			setLoggingOut(false);
 		}
 	}
-	const initials = user.fullName
-		.split(/\s+/)
-		.filter(Boolean)
-		.slice(0, 2)
-		.map((part) => part[0])
-		.join("");
 	return (
-		<div className="admin-dashboard flex h-dvh overflow-hidden bg-[#f5f6fa] font-[Arial,Helvetica,sans-serif] text-[#252c3b] [&_h1]:m-0 [&_h2]:m-0 [&_p]:mb-0 [&_p]:mt-0 [&_svg]:shrink-0">
-			{mobileMenu && (
-				<button
-					aria-label="Close navigation"
-					className="fixed inset-0 z-30 border-0 bg-black/40 md:hidden"
-					onClick={() => setMobileMenu(false)}
-				/>
+		<WorkspaceLayout
+			workspace="Admin"
+			home="/admin"
+			fullName={user.fullName}
+			roleLabel="Administrator"
+			sections={sections}
+			active={active}
+			onSectionIntent={id => { if (id !== "refunds") store.prefetch(id); }}
+			onSignOut={logout}
+			signingOut={loggingOut}
+			signOutError={logoutError}
+			accountActions={<WorkspacePasswordAction />}
+			className="admin-dashboard bg-[#f5f6fa] text-[#252c3b] [&_h1]:m-0 [&_h2]:m-0 [&_p]:mb-0 [&_p]:mt-0 [&_svg]:shrink-0"
+			headerActions={active === "overview" && (
+				<label className="flex w-44 items-center gap-2 rounded-md border border-solid border-[#e6e9ef] bg-[#fafbfd] px-3 py-2 text-[#939bad] sm:w-60">
+					<Search size={13} />
+					<input
+						type="search"
+						aria-label="Search recent bookings"
+						placeholder="Search recent bookings?"
+						value={query}
+						onChange={(event) => setQuery(event.target.value)}
+						className="w-full min-w-0 border-0 bg-transparent text-[11px] text-[#566178] outline-none"
+					/>
+				</label>
 			)}
-			<aside
-				aria-label="Admin navigation"
-				className={`${mobileMenu ? "flex" : "hidden"} fixed inset-y-0 left-0 z-40 w-[216px] shrink-0 flex-col bg-[#111821] text-[#8a94a5] md:static md:flex`}
-			>
-				<Link
-					to="/admin"
-					className="flex h-20 items-center gap-2.5 px-6 text-[22px] tracking-[-.035em] text-[#f6f8fb] no-underline"
-				>
-					<span className="grid h-7 w-7 place-items-center rounded-lg bg-[#8cd1bb] text-[#153d35]">
-						<Clapperboard size={17} />
-					</span>
-					<span className="flex flex-col leading-tight">
-						<strong className="whitespace-nowrap text-[15px]">THE LUMIÈRE</strong>
-						<small className="mt-1 text-[8px] tracking-[.12em]">CINÉMATHÈQUE</small>
-					</span>
-					<span className="sr-only">Admin dashboard</span>
-				</Link>
-				<p className="px-6 pb-3 pt-6 text-[9px] tracking-[.12em] text-[#647084]">
-					WORKSPACE
-				</p>
-				<nav aria-label="Workspace sections" className="space-y-1 px-3">
-					{[
-						{
-							id: "overview",
-							label: "Overview",
-							to: "/admin",
-							icon: LayoutDashboard,
-						},
-						{
-							id: "movies",
-							label: "Movie",
-							to: "/admin/movies",
-							icon: Clapperboard,
-						},
-						{ id: "users", label: "User", to: "/admin/users", icon: Users },
-						{
-							id: "bookings",
-							label: "Booking",
-							to: "/admin/bookings",
-							icon: Ticket,
-						},
-					].map((item) => (
-						<Link
-							key={item.id}
-							to={item.to}
-							aria-current={active === item.id ? "page" : undefined}
-							onClick={() => setMobileMenu(false)}
-							onPointerEnter={() => store.prefetch(item.id)}
-							onFocus={() => store.prefetch(item.id)}
-							className={`flex items-center gap-3 rounded-md px-3 py-3 text-xs no-underline transition-colors ${active === item.id ? "bg-[#1d3c37] text-[#dff5ed]" : "text-[#8a94a5] hover:bg-[#1a2431] hover:text-white"}`}
-						>
-							<item.icon size={17} />
-							{item.label}
-						</Link>
-					))}
-				</nav>
-				<p className="px-6 pb-3 pt-9 text-[9px] tracking-[.12em] text-[#647084]">
-					PLATFORM
-				</p>
-				<Link
-					to="/"
-					className="mx-3 flex items-center gap-3 rounded-md px-3 py-3 text-xs text-[#8a94a5] no-underline hover:bg-[#1a2431] hover:text-white"
-				>
-					<ArrowLeft size={17} />
-					Back to cinema
-				</Link>
-				<div className="mt-auto p-3">
-					<div className="rounded-lg border border-solid border-[#263241] bg-[#1b2430] p-3">
-						<div className="flex items-center gap-2 text-[10px] text-[#dce7e4]">
-							<ShieldCheck size={14} className="text-[#8cd1bb]" />
-							Admin access
-						</div>
-						<p className="pt-2 text-[10px] leading-4 text-[#8491a3]">
-							Your workspace is protected
-							<br />
-							by your account permissions.
-						</p>
-					</div>
+		>
+			<main className="min-h-0 flex-1 overflow-y-auto scroll-smooth p-4 md:p-7">
+				<div className="mx-auto max-w-[1600px]">
+					<Outlet context={{ user, query }} />
 				</div>
-				<div className="flex items-center gap-2.5 border-0 border-t border-solid border-[#25303e] px-4 py-4">
-					<span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#d9cbb7] text-[11px] text-[#413a31]">
-						{initials}
-					</span>
-					<div className="min-w-0 flex-1">
-						<p className="truncate text-[11px] text-[#e3e7ed]">
-							{user.fullName}
-						</p>
-						<p className="pt-1 text-[10px]">Administrator</p>
-					</div>
-					<button
-						aria-label="Sign out"
-						disabled={loggingOut}
-						onClick={logout}
-						className="border-0 bg-transparent p-1 text-[#8a94a5] hover:text-white disabled:opacity-40"
-					>
-						<LogOut size={15} />
-					</button>
-				</div>
-				{logoutError && (
-					<p role="alert" className="px-4 pb-4 text-[11px] text-[#f2b6aa]">
-						{logoutError}
-					</p>
-				)}
-			</aside>
-			<div className="flex min-w-0 flex-1 flex-col">
-				<header className="flex min-h-16 shrink-0 items-center justify-between gap-4 border-0 border-b border-solid border-[#e6e9ef] bg-white px-5 md:px-7">
-					<div className="flex items-center gap-3">
-						<button
-							aria-label={
-								mobileMenu ? "Close admin navigation" : "Open admin navigation"
-							}
-							aria-expanded={mobileMenu}
-							className="border-0 bg-transparent p-1 text-[#697387] md:hidden"
-							onClick={() => setMobileMenu(!mobileMenu)}
-						>
-							{mobileMenu ? <X size={20} /> : <Menu size={20} />}
-						</button>
-						<span className="hidden text-[11px] text-[#8a93a5] sm:block">
-							Workspace <span className="mx-2 text-[#c2c9d4]">/</span>
-							<span className="text-[#354056]">
-								{active === "overview"
-									? "Overview"
-									: active === "movies"
-										? "Movie"
-										: active === "users"
-											? "User"
-											: "Booking"}
-							</span>
-						</span>
-					</div>
-					<div className="flex min-w-0 items-center gap-5">
-						{active === "overview" && (
-							<label className="flex w-44 items-center gap-2 rounded-md border border-solid border-[#e6e9ef] bg-[#fafbfd] px-3 py-2 text-[#939bad] sm:w-60">
-								<Search size={13} />
-								<input
-									type="search"
-									aria-label="Search recent bookings"
-									placeholder="Search recent bookings…"
-									value={query}
-									onChange={(event) => setQuery(event.target.value)}
-									className="w-full min-w-0 border-0 bg-transparent text-[11px] text-[#566178] outline-none"
-								/>
-							</label>
-						)}
-						<span className="hidden items-center gap-1.5 whitespace-nowrap text-[10px] text-[#697387] lg:flex">
-							<span className="h-1.5 w-1.5 rounded-full bg-[#148477]" />
-							Admin workspace
-						</span>
-					</div>
-				</header>
-				<main className="min-h-0 flex-1 overflow-y-auto scroll-smooth p-4 md:p-7">
-					<div className="mx-auto max-w-[1600px]">
-						<Outlet context={{ user, query }} />
-					</div>
-				</main>
-			</div>
-		</div>
+			</main>
+		</WorkspaceLayout>
 	);
 }
 

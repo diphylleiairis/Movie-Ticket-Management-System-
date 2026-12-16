@@ -1,10 +1,44 @@
+G2 delivery 2026-11-25: Customer-only profile editing, Profile Google link and
+verified email change are implemented. V7 adds durable actor/key retry results;
+the backend requires the V3 reset-revocation column. See [G2 evidence](../reports/g2-implementation.md).
+
 # Identity backend
 
 Identity implements ID-01, ID-02, ID-04 and the backend password-reset flow in ID-03.
+
+Role-boundary update 2026-11-19: Google sign-in/linking and public registration
+verification are Customer-only. A Google email matching a provisioned Admin/Staff
+account is denied without inviting a link. Admin/Staff use provisioned password
+credentials and cannot use Customer recovery. See [correction evidence](../reports/identity-role-boundaries-2026-11-19.md)
+and G2 for remaining self-service UI/profile/email work.
 It uses the existing `movie_app.users`, `user_identities`, `email_verifications`
 and `password_reset_tokens` tables. No schema migration is applied by startup.
 Profile name/phone read/update endpoints are described in [Customer account](customer-account.md).
-Verified email-change endpoints and Apple login remain outside this implementation.
+Verified email-change endpoints are implemented by G2; see [email change](email-change.md).
+
+## Provisioned Admin and Cinema Staff accounts
+
+Admin can open **Users → Add Staff** and enter the staff member's name, email
+and initial password. Identity creates an active `CINEMA_STAFF` account with
+no Cinema assignment. Admin then uses **Assign Cinema** on the new row. See
+[ADR 0022](../adr/0022-admin-staff-provisioning.md).
+
+For operator provisioning, an operator with access to the application database can create a fresh account in
+`movie_app.users`. Generate a BCrypt hash locally with Spring Security's
+`BCryptPasswordEncoder` and pass only the hash to the database. Use the
+account holder's own email address and deliver the password privately.
+
+```sql
+INSERT INTO movie_app.users (email, full_name, password_hash, role, status)
+VALUES ('staff@example.com', 'Example Staff', '<bcrypt-hash>', 'CINEMA_STAFF', 'ACTIVE');
+```
+
+Replace the sample email, name and hash. Use `ADMIN` instead of `CINEMA_STAFF`
+when provisioning an Admin. Leave `email_verified_at` unset unless there is
+separate verification evidence. Both roles sign in with email and password at
+`/login`. For Staff, an Admin then opens `/admin/users`, selects **Assign
+Cinema** on the Staff row and saves the assignment. See
+[counter sales](g8-counter-sales.md).
 
 ## Google activation and linking
 
@@ -44,6 +78,16 @@ Keep existing `POSTGRES_*` settings. Register `GOOGLE_REDIRECT_URI` exactly as a
 authorized redirect URI in Google Cloud. Vercel must proxy `/api/:path*`,
 `/oauth2/:path*` and `/login/oauth2/code/:path*` to the same Render backend, before
 the SPA fallback. The checked-in callback rewrite fixes a missing `.onrender.com`.
+
+For production diagnosis, open `/oauth2/authorization/google` on Vercel and check
+that the redirect reaches Google's sign-in page. If the error occurs after signing
+in, record the Google error or the app's `oauthError` value. Confirm that Render
+has the matching Web application client ID and secret from Google Cloud. Check
+the configured Google Auth Platform audience if Google rejects the account.
+Google's Testing test-user list has an exception for the `openid profile email`
+scopes used here. If the app reports `ACCOUNT_LINK_REQUIRED`, sign in with the
+existing password and link Google from Profile. Use the localhost callback only
+for local Vite.
 
 ### Database connection budget
 
@@ -120,6 +164,21 @@ Frontend Identity actions allow up to 180 seconds (three minutes) per request,
 including the preceding CSRF request, to accommodate Render free-plan startup.
 Responses are processed as soon as they arrive; this is a timeout, not a fixed delay.
 
+## Workspace password management
+
+Admin and Cinema Staff open **Change password** in the signed-in sidebar.
+`POST /api/v1/identity/password-change` accepts `currentPassword` and
+`newPassword` and returns `PASSWORD_CHANGED`. Verification and replacement
+run in one account transaction. Only the initiating session is refreshed.
+
+Admin opens **Reset password** on a Staff row in Users.
+`POST /api/v1/admin/users/staff/{id}/password-reset` accepts `newPassword`
+and returns `STAFF_PASSWORD_RESET`. Identity checks the target role, records
+the Admin and target IDs in the application log and expires the Staff member's
+earlier sessions. The replacement uses the same password policy as provisioning.
+Both endpoints require CSRF. Credentials are omitted from responses.
+See [ADR 0023](../adr/0023-workspace-password-management.md).
+
 ## Email/password accounts
 
 Passwords use BCrypt, with at least eight characters including a number and at most
@@ -147,12 +206,24 @@ so the Resend key and sender do not need frontend build variables.
 The API key alone does not configure a sender. No live email is sent by automated tests.
 See [Resend's send email contract](https://resend.com/docs/api-reference/emails/send-email).
 
+Publish both aliases in the Resend account that owns Render's `RESEND_API_KEY`.
+`email-verification` requires a String variable `VERIFICATION_CODE` for the
+six-digit code (including any leading zero) used for registration, resend and
+email changes. Its body should show the code and its ten-minute validity.
+`password-reset` requires String variables `RESET_URL` and `USER_NAME`.
+Resend supplies both email bodies from the published templates.
+
 Identity sends verification and password-reset emails through its `IdentityMail`
 application contract. The Resend adapter has bounded connection/read timeouts,
 checks the returned email ID and converts provider/network errors into a sanitized
 `503 EMAIL_UNAVAILABLE`. Registration and resend transactions roll back if sending
 fails; resend does not invalidate the previous code when delivery fails.
 The adapter does not automatically retry ambiguous delivery failures.
+For a verified ACTIVE Customer whose reset returns `EMAIL_UNAVAILABLE`, check
+Render logs for the template alias and provider HTTP status and match the request
+time in Resend Logs. Check the API key's account/sender scope, verified sender
+domain, published alias and exact variable names. Render logs omit the provider
+response body, recipient, verification code and reset URL.
 
 SMTP remains available for existing environments: explicitly set
 `IDENTITY_MAIL_PROVIDER=smtp`, `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`,
@@ -185,20 +256,26 @@ existing Customer account. The Google provider link and Customer ID stay intact,
 so both Google and email/password sign-in work afterward. The email goes only to
 the current verified account email. Missing accounts return `ACCOUNT_NOT_FOUND`;
 accounts whose status is not `ACTIVE` return `ACCOUNT_UNAVAILABLE` and must contact
-an administrator (owner decision, 2026-10-20). Owner decision (2026-10-25): an
-ACTIVE Admin with a verified email may use the same reset flow. The request and
-confirmation both enforce that eligibility; the account ID and Admin role remain
-unchanged. Unverified accounts and Cinema Staff remain ineligible and receive
-`REQUEST_ACCEPTED` without a reset email. An Admin must have `email_verified_at`
-recorded during trusted provisioning; the application does not mark it verified
-merely to allow a reset.
+an administrator (owner decision, 2026-10-20). Owner decision (2026-11-17, D04),
+[ADR 0011](../adr/0011-customer-profile-and-password-reset-roles.md), replaces the
+2026-10-25 Admin exception: only ACTIVE verified Customers may request and redeem
+reset tokens. Admin and Cinema Staff are ineligible regardless of verified email.
+No reset token/email is issued for those roles; an earlier Admin token must not
+pass current eligibility checks on redemption. A generic `REQUEST_ACCEPTED` does
+not prove that an ineligible account was sent a reset email; no new role-specific
+public error is mandated here. The 2026-11-19 role-boundary fix restricts
+`canResetPassword` to Customer at request and redemption, including old tokens.
+Account role/status or
+email verification must not be changed simply to enable a reset.
 
-If a local Admin reset reports success but there is no Resend request, first check
-the account's role, ACTIVE status and verified-email marker. The previous backend
-accepted Admin requests without creating a token or calling the mail provider.
-After updating backend source, rebuild the local image with
-`docker compose up -d --build backend`; restarting an old image does not include
-the fix. Customer/Admin resets share the configured Resend sender and template.
+An Admin reset acknowledgement without email delivery is not
+a mail failure to fix by restoring Admin eligibility. Public endpoints remain
+reachable before login, but the target account must meet Customer eligibility.
+Registration confirmation/resend also reject non-Customer challenges. The security
+allowlist names only the exact POST endpoints rather than an email-verification
+wildcard. Eligible Customer resets keep the configured
+Resend sender/template and the existing token/session protections. D04 adds no
+administrative recovery endpoint or alternative provisioning process.
 
 Both Resend and SMTP reset emails contain a clickable link built from the backend's
 trusted `identity.frontend-url`: `/reset-password#token=<opaque-token>`.
@@ -266,7 +343,7 @@ still held by an earlier Chrome process. To check browser startup independently
 of Identity/database setup, run `npm.cmd run test:e2e:browser`.
 
 The runner requires that named test container and the packaged JAR. It creates a
-separate `identity_browser_tests` database/schema in that container if absent, so
+separate `g2_identity_browser_tests` database/schema in that container if absent, so
 backend integration resets cannot affect browser tests. It starts
 the backend on 18080, Vite on 15173 and fake OIDC/Resend on 19090, all
 on loopback, then runs TestCafe in headless Chrome. Set `IDENTITY_TEST_BROWSER` to use

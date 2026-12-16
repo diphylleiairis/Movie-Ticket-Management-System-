@@ -6,9 +6,9 @@ The account pages are `/login`, `/register`, and `/forgot-password`. The header 
 
 These pages are nested React Router routes under a shared `AuthLayout`. The layout owns the header, featured film, footer, and information dialog; `<Outlet />` renders the current account form. Internal account navigation uses `<Link>` and successful login uses `useNavigate`, so switching forms does not reload the document. Each account route mounts a fresh form to clear passwords, verification challenges, and completion/error state from the previous form. An in-flight request from a form that has been left cannot navigate the customer away from their current page. The validated `returnTo` query is preserved between account routes. Browser Back/Forward and direct URLs select the matching form.
 
-Google and Apple authentication continue to redirect to the configured backend/provider flow because those flows leave the application.
+Google authentication redirects to the configured backend/provider flow because it leaves the application.
 
-Apple ID is temporarily hidden on the login and registration forms. Google is the only visible social provider and its button spans the full form width; Apple configuration and redirect support are retained.
+Supported registration and sign-in methods are email/password and configured Google authentication, as confirmed by the project owner on 2026-11-18. Google is the only social provider and its button spans the full form width.
 
 Email authentication defaults to `/api/v1/identity` through the Vite/Vercel proxy.
 The header retrieves `/me` to display the signed-in Customer after navigation/reload
@@ -24,7 +24,6 @@ Email authentication works through the default same-origin API path without a fr
 |---|---|
 | `VITE_IDENTITY_API_URL` | API base ending in `/api/v1/identity` |
 | `VITE_GOOGLE_AUTH_URL` | Backend URL that starts Google authentication |
-| `VITE_APPLE_AUTH_URL` | Backend URL that starts Apple authentication |
 
 Deployed endpoints use HTTPS. HTTP endpoints on localhost are accepted for development. Provider secrets stay on the backend and must not use the `VITE_` prefix.
 
@@ -47,14 +46,21 @@ Registration success opens six numeric input boxes with automatic focus advancem
 
 Error responses may include `code: "EMAIL_NOT_VERIFIED"`, `INVALID_VERIFICATION_CODE`, or `EXPIRED_VERIFICATION_CODE`; 401, 409, and 429 map to credential, duplicate-email, and retry-limit messages. The backend owns delivery, code expiration, request limits, challenge-to-account binding, and activation. Per the owner decision on 2026-10-20, reset requests return `404 ACCOUNT_NOT_FOUND` for a missing account and `403 ACCOUNT_UNAVAILABLE` with administrator contact guidance when account status is not `ACTIVE`.
 
+Target update 2026-11-17, D04 ([ADR 0011](../adr/0011-customer-profile-and-password-reset-roles.md)):
+only eligible ACTIVE verified Customers may use Forgot password; Admin/Staff cannot
+receive or redeem reset tokens. A generic request acknowledgement is not evidence
+of email delivery or role eligibility. Only Customer has self-service name/phone
+editing; remove Admin/Staff Edit profile actions/forms and reject their profile
+mutations server-side. G2 now implements these boundaries;
+[G2 execution](../reports/g2-implementation.md) records the tested layers.
+This policy does not add role-specific recovery error codes.
+
 Registration UI validates email, nonblank name, password confirmation, acceptance of terms, and password guidance (at least eight characters including a number). The backend validates these rules independently. Login does not apply new-password rules to existing credentials. Legal-policy panels are placeholders until the project publishes its policies.
 
 ## Social authentication
 
 The frontend redirects to the configured backend start URL with `intent=login` or `intent=register` and a `returnTo` path. For registration, the customer first checks the agreement box; the backend remains responsible for enforcing its registration policy.
 
-The backend validates Google provider responses, state and nonce, permitted return paths, Customer-only public registration, email uniqueness, and the project email-verification rules. Explicit authenticated linking preserves Customer identity and Booking/Ticket ownership. Resend sends verification codes from the backend; SMTP remains an explicit alternative. See [Identity backend](identity.md) for configuration and limits. Apple login remains unimplemented. The frontend never consumes provider tokens or assumes a provider button click has authenticated the customer.
+The backend validates Google provider responses, state and nonce, permitted return paths, Customer-only public registration, email uniqueness, and the project email-verification rules. Explicit authenticated linking preserves Customer identity and Booking/Ticket ownership. Resend sends verification codes from the backend; SMTP remains an explicit alternative. See [Identity backend](identity.md) for configuration and limits. The frontend never consumes provider tokens or assumes a provider button click has authenticated the customer.
 
 Google requires OAuth credentials and a registered redirect URI, and its documented server flow validates the returned identity before authentication. See [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect).
-
-Apple web sign-in requires configured Services ID and website/return URL registration. See [Apple web sign-in configuration](https://developer.apple.com/help/account/capabilities/configure-sign-in-with-apple-for-the-web/).

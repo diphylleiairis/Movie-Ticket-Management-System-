@@ -7,11 +7,26 @@ and `/admin/dashboard`; Movie, User and Booking are child routes at `/admin/movi
 `/admin/users` and `/admin/bookings`. The earlier Movie/Revenue section anchors
 are replaced by real section navigation. See [Movie creation](admin-movies.md).
 
+**Change password** is available in the sidebar and prompts for the
+current password. **Reset password** in Users applies to Cinema Staff rows.
+See [workspace password management](identity.md#workspace-password-management).
+
+G1 delivery 2026-11-19 adds a fifth WORKSPACE item, Settings, at `/admin/settings`
+in this same layout. It loads the current configuration directly, uses optimistic
+PUT with CSRF, and requires explicit reload on version conflict. Settings are not
+stored in the list/report prefetch cache. See [settings design](booking-settings.md)
+and [G1 verification](../reports/g1-implementation.md). Earlier planned-settings
+notes below describe the ADR decision date.
+
 The authorized parent route owns the sidebar and header; children use `<Outlet />`.
 React Router links replace content without reloading the document, remounting the
 sidebar or checking the session again. Pagination fetches the next data page inside
 that layout. Direct URLs and Back/Forward work. Legacy `?tab=users|bookings` URLs
 redirect to the matching child route.
+
+The sidebar scrolls its navigation and access card within the workspace height.
+The account footer and Sign out stay visible on desktop and in the mobile menu
+while users scroll through the links.
 
 ## Background data loading
 
@@ -43,6 +58,15 @@ execution time or replace server authorization.
 
 ## Account and Booking management
 
+**Add Staff** in Users calls `POST /api/v1/admin/users/staff` with the name,
+email and initial password. The Admin and CSRF checks run on the server.
+Success returns 201 and refreshes the list around the new account so the Admin
+can use **Assign Cinema**. Reusing an email returns 409. See
+[Staff provisioning](../adr/0022-admin-staff-provisioning.md).
+
+The primary form actions in Users, Settings, Showtimes and Venues share one
+Admin button style with explicit foreground, background, hover and focus colors.
+
 - `GET /api/v1/admin/users?page=0&size=25&q=` returns accounts across all roles,
   including inactive accounts. Search matches name/email on the server. The response
   contains `items`, `total`, `page`, `size`; passwords and provider credentials are excluded.
@@ -66,11 +90,20 @@ execution time or replace server authorization.
   after V1 before using status updates. It extends the existing account status CHECK
   without rewriting existing rows. Backend startup does not apply migrations.
 
-Booking cancellation and cancellation emails are deferred for consideration by the
-owner. No cancellation button, Booking mutation or cancellation mail is implemented.
-The deferred work is recorded in [planning considerations](../planning/admin-booking-cancellation-considerations.md).
-Before implementation, decide paid-booking eligibility, provider refund/cancellation,
-Ticket/QR invalidation, atomic seat release, notification delivery and audit behavior.
+The current workspace implements no cancellation button, Booking mutation or
+cancellation mail. The owner decision on 2026-11-16 now authorizes Customer full/partial
+refund requests with Admin review under [ADR 0009](../adr/0009-customer-refund-approval.md);
+G9 implementation is pending. Admin only processes Customer-originated requests,
+not arbitrary cancellations of confirmed Bookings. Submission/approval does not
+establish verified completion. D05 is now resolved in
+[ADR 0012](../adr/0012-refund-completion-seat-release.md): approval plus verified
+successful refund is required for release. Uncertainty keeps blocks/budget;
+safe unsuccessful closure restores rights without resale release. D06 is now
+resolved by [ADR 0013](../adr/0013-refund-admission-eligibility-and-counts.md):
+no new requests after first entry, existing pre-entry requests continue alongside
+unblocked entry, and usable rights follow E=N-A-R-B. Refund policy remains D09
+in the [planning record](../planning/admin-booking-cancellation-considerations.md).
+Refund/cancellation email notifications remain deferred.
 
 ## Overview
 
@@ -78,6 +111,22 @@ The Overview tab displays the existing report, metric cards, revenue chart, genr
 breakdown, recent Bookings and top Movies. Its report definitions follow.
 
 ## Access and navigation
+
+D10 [ADR 0017](../adr/0017-backup-and-long-term-transaction-retention.md) requires
+all-date Booking search to retain indexed results/status for long-term archives.
+Admin can request historical details; a designated operator supplies read-only data
+within 24h. This grants no storage/backup/restore privileges and does not create new
+Ticket/admission rights. G11 must implement indexed lookup/source contracts without
+silently losing archived transactions from historical reporting. Current list/query
+code has no archive reader; this is a target, not a completed UI capability.
+
+D09 [ADR 0016](../adr/0016-settings-refund-cutoff-history-and-routes.md) preserves
+existing /admin child routes; Scheduling/settings targets are /admin/showtimes and
+/admin/settings, not root /showtimes or /setting aliases. Staff targets are /staff,
+/staff/bookings, /staff/checkin and /staff/create-booking. New screens are planned,
+not implemented by this decision. /admin/settings will edit all four positive-integer
+settings, initially 10/10/15/180 with no approved business ceilings; require Admin,
+CSRF, coherent version/audit and explicit validation of technical representation.
 
 The page checks `/api/v1/identity/me` before mounting the dashboard. Anonymous
 visitors go to `/login?returnTo=%2Fadmin`; Customers and Cinema Staff see 403.
@@ -95,41 +144,22 @@ report content on the frontend. No schema or account provisioning is changed.
 
 ## Read contracts and metric definitions
 
-Booking owns the dashboard composition and its booking queries. It calls public
-application contracts from Identity (`AdminAccounts`), Catalog (`AdminCatalog`)
-and Scheduling (`AdminScreenings`). Each repository reads only tables owned by
-its business module. The overview runs in a read-only repeatable-read transaction
-and does not change Booking, Seat, Payment Attempt or Ticket states.
+G10 adds [Reports](g10-reporting.md) at `/admin/reports`. This route provides
+BM22/BM23 filters, source data, monthly closing and Excel export. The Overview
+links to Reports for export and compares the selected 7, 30 or 90 Vietnam
+calendar days with the immediately preceding period of equal length.
 
-- Total users: all provisioned/registered accounts, including inactive accounts,
-  across all roles, all time. Active movies: current `ACTIVE` movie count.
-- Periods: 7, 30 or 90 calendar days, including today, in `Asia/Ho_Chi_Minh`.
-  Queries use inclusive start and exclusive end; previous period is the same
-  number of calendar days immediately before the selected period. Today's totals
-  are partial and compared with the complete preceding period.
-- Total bookings: every booking created in the period, regardless of status.
-- Revenue: original VND totals of currently `CONFIRMED` Bookings whose
-  `confirmed_at` falls in the period. Payment Attempts are never summed. Other
-  currencies are excluded from revenue and retain their own currency in the
-  recent bookings table; provider conversion quotes do not affect these totals.
-- Chart: revenue grouped by Vietnam calendar date; missing dates are zero.
-  Weekly mode groups consecutive seven-day buckets starting at the period start.
-- Recent bookings: latest eight created in the period, with original status,
-  customer name, movie, seat count, amount and currency. Search filters this
-  displayed subset, not the entire booking database.
-- Top movies: purchased seats of confirmed Bookings in the period, aggregated
-  across Showtimes, including historical/archived movie references.
-- Genre shares: same purchased seats attributed once to each movie's
-  alphabetically first genre, or Other if no genre is configured. The chart
-  combines genres beyond the first four into Other genres. This is a booking
-  report; it does not measure streaming or actual attendance.
+- Total users covers all registered and provisioned accounts. Active movies
+  covers the current active catalog.
+- Paid bookings counts distinct Bookings with actual verified collections.
+  Net revenue uses actual BM22 allocations in original VND, including completed
+  refunds and closed-period adjustments on their posting date.
+- Top Movies and the genre chart use Tickets' accepted admission counts by
+  check-in time. Catalog supplies display details for historical Movie IDs.
+- Recent Bookings remains an operational list with original amounts, currency
+  and status. Its data has its own Booking creation-time filter.
 
-The browser provides Daily/Weekly chart selection, period selection, recent
-booking search, responsive sidebar navigation and CSV export of the loaded
-summary, nonzero revenue dates and latest eight bookings. CSV fields are escaped
-and leading spreadsheet formula characters are prefixed. No management actions
-or ticket cancellation actions are introduced. Empty databases show zero values
-and empty states; API failures never substitute sample metrics.
+The Overview uses a read-only repeatable-read transaction.
 
 ## Verification
 

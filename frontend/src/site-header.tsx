@@ -1,12 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, Check, ChevronDown, MapPin } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import AccountMenu from "./features/identity/account-menu";
-
-const locations = [
-	"Quận 1, TP. Hồ Chí Minh",
-	"Quận 3, TP. Hồ Chí Minh",
-	"Thủ Đức, TP. Hồ Chí Minh",
-];
+import { getLocations,type VenueLocation } from "./api/venue-api";
+import { readLocation,selectLocation } from "./api/venue-selection";
 
 type SiteHeaderProps = {
 	currentStep: 1 | 2 | 3 | 4;
@@ -16,7 +13,17 @@ type SiteHeaderProps = {
 };
 
 export default function SiteHeader({ currentStep, scrolled, showtimeHref, seatSelectionHref }: SiteHeaderProps) {
-	const [location, setLocation] = useState(locations[0]);
+	const navigate = useNavigate();
+	const [locations,setLocations]=useState<VenueLocation[]>([]);
+	const [location, setLocation] = useState(()=>new URLSearchParams(window.location.search).get("locationId")??readLocation());
+	const [locationError,setLocationError]=useState(false);
+	const [revision,setRevision]=useState(0);
+	useEffect(()=>{
+		const controller=new AbortController();
+		getLocations(controller.signal).then(items=>{if(!controller.signal.aborted){setLocations(items);setLocationError(false);}})
+			.catch(()=>{if(!controller.signal.aborted)setLocationError(true);});
+		return ()=>controller.abort();
+	},[revision]);
 	const [locationOpen, setLocationOpen] = useState(false);
 
 	return (
@@ -42,7 +49,9 @@ export default function SiteHeader({ currentStep, scrolled, showtimeHref, seatSe
 					<a href="/">{currentStep >= 3 ? <Check size={13} color="#29a350" aria-hidden="true" /> : <b>01</b>} Now Showing <ArrowRight size={12} aria-hidden="true" /></a>
 				)}
 				{currentStep >= 3 && showtimeHref ? (
-					<a href={showtimeHref}><Check size={13} color="#29a350" aria-hidden="true" /> Showtimes &amp; Tickets <ArrowRight size={12} aria-hidden="true" /></a>
+					<button type="button" className="flex min-h-11 items-center gap-2 whitespace-nowrap border-0 bg-transparent p-0 text-inherit hover:text-[#111] hover:underline" onClick={() => navigate(showtimeHref)}>
+						<Check size={13} color="#29a350" aria-hidden="true" /> Showtimes &amp; Tickets <ArrowRight size={12} aria-hidden="true" />
+					</button>
 				) : (
 					<span className={currentStep === 2 ? "current" : ""} aria-current={currentStep === 2 ? "step" : undefined}><b>02</b> Showtimes &amp; Tickets <ArrowRight size={12} aria-hidden="true" /></span>
 				)}
@@ -57,12 +66,12 @@ export default function SiteHeader({ currentStep, scrolled, showtimeHref, seatSe
 				<div className="location-wrap relative">
 					<button className="location-button flex items-center gap-2 p-[7px_0] bg-transparent border-0 text-[11px] whitespace-nowrap
 						[&_svg]:flex-none max-[600px]:max-w-[125px] max-[600px]:overflow-hidden max-[600px]:text-ellipsis" type="button" aria-expanded={locationOpen} onClick={() => setLocationOpen(!locationOpen)}>
-						<MapPin size={17} aria-hidden="true" />{location}<ChevronDown size={13} aria-hidden="true" />
+						<MapPin size={17} aria-hidden="true" />{locations.find(item=>item.id===location)?.name || "All locations"}<ChevronDown size={13} aria-hidden="true" />
 					</button>
 					{locationOpen && <div className="location-menu absolute top-[calc(100%_+_12px)] right-0 min-w-[225px] p-[7px] [border:1px_solid_#e6dfd5]
 						rounded-[8px] bg-white shadow-[0_14px_30px_#0002] [&_button]:block [&_button]:w-full [&_button]:p-[9px]
 						[&_button]:border-0 [&_button]:bg-transparent [&_button]:text-left [&_button]:text-[12px]
-						[&_button:hover]:bg-[#f3efe8]">{locations.map((item) => <button key={item} type="button" onClick={() => { setLocation(item); setLocationOpen(false); }}>{item}</button>)}</div>}
+						[&_button:hover]:bg-[#f3efe8]"><button type="button" onClick={()=>{setLocation("");selectLocation("");setLocationOpen(false);}}>All locations</button>{locations.map((item) => <button key={item.id} type="button" onClick={() => { setLocation(item.id); selectLocation(item.id); setLocationOpen(false); }}>{item.name}</button>)}{locationError&&<p role="alert">Locations unavailable. <button onClick={()=>setRevision(value=>value+1)}>Try again</button></p>}</div>}
 				</div>
 				<span className="divider h-[26px] [border-left:1px_solid_#e0d9cf] max-[600px]:hidden" />
 				<AccountMenu />

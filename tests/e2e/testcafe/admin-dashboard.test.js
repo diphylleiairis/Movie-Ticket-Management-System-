@@ -1,4 +1,5 @@
-﻿import { ClientFunction, RequestLogger, RequestMock, Selector } from 'testcafe';
+import { ClientFunction, RequestLogger, RequestMock, Selector } from 'testcafe';
+import {publicCatalogFixture} from './public-catalog-fixture';
 const base = process.env.FRONTEND_URL || 'http://127.0.0.1:5173';
 const headers = { 'content-type': 'application/json' };
 const admin = { id: 'aaaaaaaa-0000-0000-0000-000000000000', fullName: 'Alex Laurent', email: 'admin@example.test', role: 'ADMIN' };
@@ -19,7 +20,77 @@ const anonymous = RequestMock().onRequestTo(/\/api\/v1\/identity\/me$/).respond(
 const data = RequestMock().onRequestTo(userUrl).respond(users, 200, headers).onRequestTo(bookingsUrl).respond({ items: [booking], total: 1, page: 0, size: 25 }, 200, headers).onRequestTo(reportUrl).respond(reportData, 200, headers);
 const writes = RequestMock().onRequestTo(/\/api\/v1\/identity\/csrf$/).respond({ token: 'test-csrf' }, 200, headers).onRequestTo({ url: updateUrl, method: 'post' }).respond({ status: 'UPDATED' }, 200, headers);
 const changes = RequestLogger(updateUrl, { logRequestBody: true, logRequestHeaders: true });
-fixture('Admin User and Booking workspace').page(base).beforeEach(async t => { await t.resizeWindow(1440, 1000); });
+fixture('Admin User and Booking workspace').page(base).requestHooks(publicCatalogFixture).beforeEach(async t => { await t.resizeWindow(1440, 1000); });
+
+const logoutUrl = /\/api\/v1\/identity\/logout$/;
+const logoutApi = RequestMock().onRequestTo(/\/api\/v1\/identity\/csrf$/).respond({ token: 'test-csrf' }, 200, headers)
+  .onRequestTo({ url: logoutUrl, method: 'post' }).respond({ status: 'SIGNED_OUT' }, 200, headers);
+const sidebarLogout = Selector('aside button[aria-label="Sign out"]');
+const sidebarLinks = Selector('nav[aria-label="Workspace sections"]');
+
+const resetTarget = { ...first, role: 'CINEMA_STAFF', email: 'reset-staff@example.test' };
+const staffResetUrl = new RegExp('/api/v1/admin/users/staff/' + resetTarget.id + '/password-reset$');
+const assignedCinema = { id: 'cafe0000-0000-0000-0000-000000000000', name: 'Lumière District Cinema' };
+test.requestHooks(session(), RequestMock()
+  .onRequestTo(userUrl).respond({ ...users, items: [users.items[0], resetTarget, pending] }, 200, headers)
+  .onRequestTo(/\/api\/v1\/admin\/venues$/).respond({ cinemas: [assignedCinema] }, 200, headers)
+  .onRequestTo(new RegExp('/api/v1/admin/staff/' + resetTarget.id + '/cinema$'))
+  .respond({ staffId: resetTarget.id, cinemaId: assignedCinema.id, version: 1, changedAt: resetTarget.createdAt }, 200, headers)
+  .onRequestTo(bookingsUrl).respond({ items: [booking], total: 1, page: 0, size: 25 }, 200, headers)
+  .onRequestTo(reportUrl).respond(reportData, 200, headers)
+  .onRequestTo(/\/api\/v1\/identity\/csrf$/).respond({ token: 'test-csrf' }, 200, headers)
+  .onRequestTo({ url: staffResetUrl, method: 'post' }).respond((request, response) => {
+    const body = JSON.parse(request.body.toString());
+    if (body.newPassword === 'Replacement123' && Object.keys(body).length === 1 && request.headers['x-csrf-token'] === 'test-csrf') {
+      response.setBody(JSON.stringify({ status: 'STAFF_PASSWORD_RESET' }));
+    } else {
+      response.statusCode = 400;
+      response.setBody(JSON.stringify({ message: 'Unexpected reset request.' }));
+    }
+  }, 200, headers))('Admin can reset a Staff password from Users', async t => {
+    const dialog = Selector('dialog');
+    await t.navigateTo(base + '/admin/users')
+      .expect(Selector('aside button').withExactText('Change password').visible).ok()
+      .expect(Selector('#users-panel th').withExactText('Assigned Cinema').exists).ok()
+      .expect(Selector('#users-panel tbody tr').withText(resetTarget.email).innerText).contains(assignedCinema.name)
+      .expect(Selector('#users-panel button[aria-label^="Reset password for"]').count).eql(1)
+      .click(Selector('button[aria-label="Reset password for reset-staff@example.test"]'))
+      .expect(dialog.innerText).contains(resetTarget.email)
+      .expect(dialog.find('input[name="currentPassword"]').exists).notOk()
+      .typeText(dialog.find('input[name="newPassword"]'), 'Replacement123')
+      .typeText(dialog.find('input[name="confirmation"]'), 'Replacement123')
+      .click(dialog.find('button').withExactText('Reset Staff password'))
+      .expect(dialog.find('[role="status"]').innerText).contains('Staff password reset')
+      .expect(dialog.find('input[type="password"]').exists).notOk()
+      .click(dialog.find('button').withExactText('Done'))
+      .expect(url()).eql('/admin/users');
+  });
+
+const sidebarCanClick = ClientFunction(css => {
+  const element = document.querySelector(css);
+  if (!element) return false;
+  const rect = element.getBoundingClientRect();
+  return element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+});
+
+for (const viewport of [{ width: 1024, height: 420, mobile: false }, { width: 640, height: 375, mobile: true }]) {
+  const logoutRequests = RequestLogger(logoutUrl, { logRequestHeaders: true });
+  test.requestHooks(session(), data, logoutApi, logoutRequests)(`Short admin sidebar keeps navigation and sign out reachable (${viewport.width}px)`, async t => {
+    await t.resizeWindow(viewport.width, viewport.height).navigateTo(base + '/admin/users');
+    if (viewport.mobile) await t.click(Selector('button[aria-label="Open admin navigation"]'));
+    await t.expect(sidebarLogout.exists).ok()
+      .expect(sidebarCanClick('aside button[aria-label="Sign out"]')).ok()
+      .scroll(sidebarLinks.parent(), 'bottom')
+      .expect(sidebarCanClick('aside a[href="/"]')).ok()
+      .expect(Selector('aside button').withExactText('Change password').visible).ok();
+    await ClientFunction(() => document.querySelector('aside a[href="/admin/showtimes"]').scrollIntoView({ block: 'nearest' }))();
+    await t.expect(sidebarCanClick('aside a[href="/admin/showtimes"]')).ok()
+      .expect(sidebarCanClick('aside button[aria-label="Sign out"]')).ok()
+      .click(sidebarLogout)
+      .expect(url()).eql('/login')
+      .expect(logoutRequests.contains(record => record.request.headers['x-csrf-token'] === 'test-csrf')).ok();
+  });
+}
 
 let slowReads = 0;
 const warmRequests = RequestLogger(userUrl);
@@ -70,12 +141,16 @@ test.requestHooks(session(), revokedWarmData, cachedRequests)('A denied refresh 
 
 test.requestHooks(session(), data, writes, changes)('User tab suspends and restores access, with verification and self guards', async t => {
   await t.resizeWindow(1440, 1000).navigateTo(base + '/admin/users')
-    .expect(Selector('h1').innerText).eql('User management').expect(Selector('nav[aria-label="Workspace sections"] a').count).eql(4)
+    .expect(Selector('h1').innerText).eql('User management')
+    .expect(Selector('nav a[href="/admin/reports"]').innerText).eql('Reports')
+    .expect(Selector('nav a[href="/admin/settings"]').innerText).eql('Settings')
+    .expect(Selector('nav a[href="/admin/venues"]').innerText).eql('Venues')
     .expect(Selector('aside a[href^="#"]').exists).notOk().expect(Selector('aside').innerText).contains('Overview')
     .expect(Selector('button[aria-label="Update admin@example.test"]').hasAttribute('disabled')).ok()
     .expect(Selector('button[aria-label="Update pending@example.test"]').hasAttribute('disabled')).ok()
     .click(Selector('button[aria-label="Update one@example.test"]')).expect(Selector('dialog').visible).ok()
     .click(Selector('select[aria-label="User status"]')).click(Selector('option').withText('SUSPENSE'))
+    .expect(Selector('dialog button[type="submit"]').getStyleProperty('background-color')).eql('rgb(17, 118, 108)')
     .click(Selector('button').withText('Save changes')).expect(Selector('dialog').exists).notOk()
     .expect(Selector('#users-panel [role="status"]').innerText).contains('updated to SUSPENSE')
     .expect(Selector('#users-panel tbody tr').withText('one@example.test').innerText).contains('SUSPENSE')
@@ -154,6 +229,49 @@ test.requestHooks(session(), data, refusedWrite)('Failed status update keeps ori
 });
 
 const sessionRequests = RequestLogger(/\/api\/v1\/identity\/me$/);
+test.requestHooks(session())('Admin adds Staff and can assign the new account to a Cinema', async t => {
+  const newStaff = { ...first, id: 'eeeeeeee-0000-0000-0000-000000000000', fullName: 'New Staff',
+    email: 'newstaff@example.test', role: 'CINEMA_STAFF', emailVerified: false };
+  const staffUrl = /\/api\/v1\/admin\/users\/staff$/;
+  let created = false;
+  const provision = RequestMock()
+    .onRequestTo(reportUrl).respond(reportData, 200, headers)
+    .onRequestTo(bookingsUrl).respond({ items: [], total: 0, page: 0, size: 25 }, 200, headers)
+    .onRequestTo(userUrl).respond((_request, response) => {
+      response.setBody(JSON.stringify(created ? { ...users, items: [newStaff], total: 1 } : users));
+    }, 200, headers)
+    .onRequestTo(/\/api\/v1\/identity\/csrf$/).respond({ token: 'staff-csrf' }, 200, headers)
+    .onRequestTo({ url: staffUrl, method: 'post' }).respond((request, response) => {
+      const input = JSON.parse(request.body.toString());
+      if (input.email === first.email) {
+        response.statusCode = 409;
+        response.setBody(JSON.stringify({ code: 'EMAIL_EXISTS', message: 'This email is already registered.' }));
+        return;
+      }
+      created = true;
+      response.setBody(JSON.stringify(newStaff));
+    }, 201, headers);
+  const requests = RequestLogger(staffUrl, { logRequestHeaders: true });
+  await t.addRequestHooks(provision, requests)
+    .resizeWindow(390, 775).navigateTo(base + '/admin/users')
+    .click(Selector('button').withExactText('Add Staff'));
+  const modal = Selector('dialog');
+  const email = modal.find('input[name="email"]');
+  const password = modal.find('input[name="password"]');
+  const submit = modal.find('button[type="submit"]');
+  await t.typeText(modal.find('input[name="fullName"]'), newStaff.fullName)
+    .typeText(email, first.email).typeText(password, 'StaffExample42')
+    .click(submit)
+    .expect(modal.find('[role="alert"]').innerText).contains('already registered')
+    .expect(modal.find('input[name="fullName"]').value).eql(newStaff.fullName)
+    .selectText(email).typeText(email, newStaff.email)
+    .click(submit)
+    .expect(modal.exists).notOk()
+    .expect(Selector('[role="status"]').withText('New Staff was added.').exists).ok()
+    .expect(Selector('button[aria-label="Assign Cinema to newstaff@example.test"]').exists).ok()
+    .expect(requests.count(record => record.request.headers['x-csrf-token'] === 'staff-csrf')).eql(2);
+});
+
 test.requestHooks(session(), data, sessionRequests)('Overview stays available and all admin routes preserve the sidebar and browser document', async t => {
  await t.resizeWindow(1440, 1000).navigateTo(base + '/admin')
   .expect(Selector('h1').innerText).eql('The big picture')

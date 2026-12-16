@@ -1,3 +1,4 @@
+import { RefundDialog, RefundHistory } from "./customer-refunds";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -17,9 +18,12 @@ import {
 	UserRound,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
+import EmailChange from "./email-change";
+import GoogleLink from "./google-link";
 import SiteHeader from "../../site-header";
 import {
 	getProfile,
+	googleAuthEnabled,
 	signOut,
 	updateProfile,
 	type CustomerProfile,
@@ -44,22 +48,32 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
 function isPast(ticket: CustomerTicket, now: number) {
 	return (
 		ticket.status === "USED" ||
+		ticket.status === "REFUNDED" ||
 		ticket.status === "EXPIRED" ||
 		now > Date.parse(ticket.checkInClosesAt)
 	);
 }
 
-function TicketCard({ ticket, now }: { ticket: CustomerTicket; now: number }) {
-	const used = ticket.status === "USED" || ticket.remainingAdmissions === 0;
-	const inactive = used || isPast(ticket, now);
-	const partial = ticket.admittedCount > 0 && !used;
-	const label = used
-		? "Checked in"
-		: inactive
-			? "Expired"
-			: partial
-				? "Partially checked in"
-				: "Upcoming";
+function TicketCard({ ticket, now, requestRefund }: { ticket: CustomerTicket; now: number; requestRefund: () => void }) {
+	const status = ticket.remainingAdmissions > 0 && now > Date.parse(ticket.checkInClosesAt)
+		? "EXPIRED" : ticket.status;
+	const inactive = status !== "VALID" && status !== "PARTIALLY_USED";
+	const label = {
+		VALID: now >= Date.parse(ticket.checkInOpensAt) ? "Check-in open" : "Upcoming",
+		PARTIALLY_USED: "Partially checked in",
+		USED: "Checked in",
+		EXPIRED: "Expired",
+		AWAITING_REFUND: "Awaiting refund",
+		REFUNDED: "Refunded",
+	}[status];
+	const qrCaption = {
+		VALID: "Your entry to the cinema",
+		PARTIALLY_USED: "Your entry to the cinema",
+		USED: "All admissions used",
+		EXPIRED: "Check-in closed",
+		AWAITING_REFUND: "Admissions temporarily blocked",
+		REFUNDED: "Admission rights refunded",
+	}[status];
 	const movie =
 		typeof ticket.details.movie === "string"
 			? ticket.details.movie
@@ -71,15 +85,7 @@ function TicketCard({ ticket, now }: { ticket: CustomerTicket; now: number }) {
 	return (
 		<article
 			data-ticket-id={ticket.id}
-			data-status={
-				used
-					? "USED"
-					: inactive
-						? "EXPIRED"
-						: partial
-							? "PARTIALLY_USED"
-							: "VALID"
-			}
+			data-status={status}
 			className={`account-ticket overflow-hidden rounded-xl border bg-[#fffdf9] ${inactive ? "border-[#dedbd5] text-[#89847d]" : "border-[#e3d9ca] text-[#28221d]"}`}
 		>
 			<div className="grid grid-cols-[1fr_190px] max-[650px]:grid-cols-1">
@@ -110,6 +116,10 @@ function TicketCard({ ticket, now }: { ticket: CustomerTicket; now: number }) {
 						<div>
 							<dt>Seats</dt>
 							<dd>{ticket.details.seats.join(", ")}</dd>
+							{!!ticket.details.concessions?.length && <>
+								<dt>Concessions ordered</dt>
+								<dd>{ticket.details.concessions.map(item => `${item.quantity} × ${item.name}`).join(", ")}</dd>
+							</>}
 						</div>
 						<div>
 							<dt>Total paid</dt>
@@ -131,7 +141,15 @@ function TicketCard({ ticket, now }: { ticket: CustomerTicket; now: number }) {
 								remaining
 							</dd>
 						</div>
+						{ticket.refundedCount > 0 && <div>
+							<dt>Refunded</dt><dd>{ticket.refundedCount}</dd>
+						</div>}
+						{ticket.blockedCount > 0 && <div>
+							<dt>Blocked by refund</dt><dd>{ticket.blockedCount}</dd>
+						</div>}
 					</dl>
+					{status === "VALID" && ticket.admittedCount === 0 && ticket.remainingAdmissions > 0 &&
+						<button type="button" onClick={requestRefund} className={actionClass + " mt-5 min-h-11"}>Request a refund</button>}
 					<p className="mb-0 mt-5 break-all border-t border-dashed border-[#e1d9ce] pt-4 font-mono text-[10px] text-[#93887b]">
 						BOOKING {ticket.bookingId}
 					</p>
@@ -155,17 +173,11 @@ function TicketCard({ ticket, now }: { ticket: CustomerTicket; now: number }) {
 						</div>
 					)}
 					<strong className="text-[10px] uppercase tracking-[.12em]">
-						{used
-							? "All admissions used"
-							: inactive
-								? "Check-in closed"
-								: "Your entry to the cinema"}
+						{qrCaption}
 					</strong>
-					<p className="m-0 text-[11px] leading-relaxed text-[#8c8072]">
-						{inactive
-							? "Keep this ticket as a memory."
-							: `Show this code at the entrance. ${ticket.remainingAdmissions} ${ticket.remainingAdmissions === 1 ? "admission" : "admissions"} remaining.`}
-					</p>
+					{!inactive && ticket.qrToken && <p className="m-0 text-[11px] leading-relaxed text-[#6b645b]">
+						Show this code at the entrance.
+					</p>}
 				</div>
 			</div>
 			{!inactive && (
@@ -192,6 +204,8 @@ export default function AccountPage() {
 	const [tickets, setTickets] = useState<CustomerTicket[]>([]);
 	const [ticketError, setTicketError] = useState("");
 	const [ticketLoading, setTicketLoading] = useState(true);
+	const [refundBooking, setRefundBooking] = useState<string>();
+	const [refundsSubmitted, setRefundsSubmitted] = useState(0);
 	const [reload, setReload] = useState(0);
 	const [now, setNow] = useState(0);
 	useEffect(() => {
@@ -261,7 +275,7 @@ export default function AccountPage() {
 
 	async function save(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		if (!profile || saving) return;
+		if (!profile || profile.role !== "CUSTOMER" || saving) return;
 		setSaving(true);
 		setError("");
 		setNotice("");
@@ -304,7 +318,7 @@ export default function AccountPage() {
 	);
 	const customer = profile?.role === "CUSTOMER";
 	const canEditProfile =
-		!!profile && ["CUSTOMER", "ADMIN", "CINEMA_STAFF"].includes(profile.role);
+		customer;
 	return (
 		<div className="account-page h-dvh overflow-y-auto bg-[#f8f5ef] text-[#28221d]">
 			<SiteHeader currentStep={1} scrolled />
@@ -327,7 +341,7 @@ export default function AccountPage() {
 						<p className="mb-0 mt-3 text-[13px] leading-relaxed text-[#8b7d6e]">
 							{customer
 								? "Your details, your tickets, your next great story."
-								: "Manage your personal details."}
+								: "Your provisioned account details."}
 						</p>
 					</div>
 					{profile && (
@@ -387,7 +401,8 @@ export default function AccountPage() {
 									{notice}
 								</p>
 							)}
-							{profile && (
+							{profile && !customer && <p>{profile.fullName} ? {profile.email}<br />Profile changes are available to Customers only.</p>}
+							{profile && customer && (
 								<form onSubmit={save} className="grid gap-5">
 									<label className="text-[10px] font-bold tracking-[.09em]">
 										<span className="flex items-center gap-2">
@@ -470,6 +485,8 @@ export default function AccountPage() {
 									)}
 								</form>
 							)}
+							{customer && <EmailChange onChanged={email => setProfile(value => value ? { ...value, email } : value)} />}
+							{customer && googleAuthEnabled && <GoogleLink />}
 						</section>
 						{customer && (
 							<section aria-labelledby="tickets-title" className="min-w-0">
@@ -523,6 +540,10 @@ export default function AccountPage() {
 										</button>
 									))}
 								</div>
+								{customer && <>
+									{refundsSubmitted > 0 && <p role="status" className="text-sm text-[#315d43]">Refund request submitted for review.</p>}
+									<RefundHistory key={refundsSubmitted} highlight={refundsSubmitted > 0} />
+								</>}
 								{ticketError && (
 									<div
 										role="alert"
@@ -571,7 +592,7 @@ export default function AccountPage() {
 								) : (
 									<div className="grid gap-5">
 										{visibleTickets.map((ticket) => (
-											<TicketCard key={ticket.id} ticket={ticket} now={now} />
+											<TicketCard key={ticket.id} ticket={ticket} now={now} requestRefund={()=>setRefundBooking(ticket.bookingId)} />
 										))}
 									</div>
 								)}
@@ -584,6 +605,11 @@ export default function AccountPage() {
 						)}
 					</div>
 				)}
+				{refundBooking && <RefundDialog booking={refundBooking} close={()=>setRefundBooking(undefined)} done={()=>{
+					setRefundBooking(undefined);
+					setRefundsSubmitted(value=>value+1);
+					setReload(value=>value+1);
+				}} />}
 				<footer className="mt-14 flex flex-wrap justify-between gap-3 border-t border-[#e2d9cb] pt-6 text-[9px] uppercase tracking-[.13em] text-[#aa9a86]">
 					<span>The Lumière Cinémathèque</span>
 					<span>For the love of the big screen.</span>

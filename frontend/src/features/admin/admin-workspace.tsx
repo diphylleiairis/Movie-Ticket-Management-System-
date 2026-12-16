@@ -1,13 +1,20 @@
+import AdminStaffAssignment from "./admin-staff-assignment";
+import AddStaff from "./add-staff";
+import { adminPrimaryAction } from "./admin-action-styles";
 import { useEffect, useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { Search } from "lucide-react";
 import {
 	AdminAccessError,
+	getStaffAssignment,
+	resetStaffPassword,
 	updateAdminUser,
 	type AdminUser,
 } from "../../api/admin-api";
+import { getVenues } from "../../api/venue-api";
 import { type SessionUser } from "../../api/identity-api";
 import { useAdminDataStore, useAdminResource } from "./admin-data";
+import WorkspacePasswordDialog from "../identity/workspace-password-dialog";
 
 const button =
 	"rounded-lg border border-solid border-[#dce3e9] bg-white px-4 py-2 text-xs text-[#344355] hover:bg-[#edf7f3] disabled:cursor-not-allowed disabled:opacity-40";
@@ -201,7 +208,7 @@ function UpdateUser({
 					</button>
 					<button
 						type="submit"
-						className={`${button} bg-[#137f73] text-white`}
+						className={adminPrimaryAction}
 						disabled={saving || status === user.status}
 					>
 						{saving ? "Saving…" : "Save changes"}
@@ -228,7 +235,32 @@ function UsersTable({
 		store.users(page, query),
 	);
 	const [selected, setSelected] = useState<AdminUser | null>(null);
+	const [assignmentUser, setAssignmentUser] = useState<AdminUser | null>(null);
+	const [passwordUser, setPasswordUser] = useState<AdminUser | null>(null);
 	const [notice, setNotice] = useState("");
+	const [cinemaLabels, setCinemaLabels] = useState<Record<string, string>>({});
+	const [assignmentRevision, refreshAssignments] = useState(0);
+	useEffect(() => {
+		const staff = data?.items.filter(user => user.role === "CINEMA_STAFF") ?? [];
+		if (!staff.length) return;
+		const controller = new AbortController();
+		const signal = controller.signal;
+		Promise.all([
+			getVenues(signal),
+			Promise.allSettled(staff.map(user => getStaffAssignment(user.id, signal))),
+		]).then(([venues, assignments]) => {
+			if (signal.aborted) return;
+			const names = new Map(venues.cinemas.map(cinema => [cinema.id, cinema.name]));
+			setCinemaLabels(Object.fromEntries(assignments.map((result, index) => [
+				staff[index].id,
+				result.status === "rejected" ? "Assignment unavailable"
+					: result.value.cinemaId ? names.get(result.value.cinemaId) ?? "Cinema unavailable" : "Unassigned",
+			])));
+		}).catch(() => {
+			if (!signal.aborted) setCinemaLabels(Object.fromEntries(staff.map(user => [user.id, "Assignment unavailable"])));
+		});
+		return () => controller.abort();
+	}, [data?.items, assignmentRevision]);
 	if (!data) return <LoadState error={error} retry={refresh} />;
 	return (
 		<section
@@ -252,6 +284,7 @@ function UsersTable({
 							{[
 								"User",
 								"Role",
+								"Assigned Cinema",
 								"Status",
 								"Registered (Vietnam time)",
 								"Actions",
@@ -274,6 +307,7 @@ function UsersTable({
 									</span>
 								</td>
 								<td className={`${cell} whitespace-nowrap`}>{user.role}</td>
+								<td className={cell}>{user.role === "CINEMA_STAFF" ? cinemaLabels[user.id] ?? "Loading…" : "—"}</td>
 								<td className={cell}>
 									<Status value={user.status} />
 								</td>
@@ -302,6 +336,16 @@ function UsersTable({
 									>
 										Update
 									</button>
+									{user.role === "CINEMA_STAFF" && <>
+										<button type="button" className={button + " ml-2"}
+											aria-label={"Assign Cinema to " + user.email} onClick={() => { setAssignmentUser(user); setNotice(""); }}>
+											Assign Cinema
+										</button>
+										<button type="button" className={button + " ml-2"}
+											aria-label={"Reset password for " + user.email} onClick={() => setPasswordUser(user)}>
+											Reset password
+										</button>
+									</>}
 								</td>
 							</tr>
 						))}
@@ -309,7 +353,7 @@ function UsersTable({
 							<tr>
 								<td
 									className={`${cell} py-12 text-center text-[#7c8799]`}
-									colSpan={5}
+									colSpan={6}
 								>
 									No users found.
 								</td>
@@ -319,6 +363,20 @@ function UsersTable({
 				</table>
 			</div>
 			<Pagination data={data} onPage={onPage} />
+			{passwordUser && <WorkspacePasswordDialog staff={passwordUser} close={() => setPasswordUser(null)}
+				save={async newPassword => {
+					try { await resetStaffPassword(passwordUser.id, newPassword); }
+					catch (error) {
+						if (error instanceof AdminAccessError) store.deny(error);
+						throw error;
+					}
+				}} />}
+			{assignmentUser && <AdminStaffAssignment key={assignmentUser.id} user={assignmentUser} denied={store.deny}
+				close={() => setAssignmentUser(null)} saved={() => {
+					setAssignmentUser(null);
+					refreshAssignments(revision => revision + 1);
+					setNotice("Cinema assignment saved.");
+				}} />}
 			{selected && (
 				<UpdateUser
 					key={selected.id}
@@ -419,15 +477,35 @@ function BookingsTable({
 
 export function AdminUsersPanel() {
 	const { user } = useOutletContext<{ user: SessionUser }>();
+	const store = useAdminDataStore();
 	const [page, setPage] = useState(0);
 	const [query, setQuery] = useState("");
 	const [search, setSearch] = useState("");
+	const [addingStaff, setAddingStaff] = useState(false);
+	const [createdStaff, setCreatedStaff] = useState<AdminUser>();
 	return (
 		<>
-			<h1 className="text-2xl font-semibold">User management</h1>
-			<p className="pt-2 pb-6 text-sm text-[#7c8799]">
-				Manage account access and status.
-			</p>
+			<div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+				<div>
+					<h1 className="text-2xl font-semibold">User management</h1>
+					<p className="pt-2 text-sm text-[#566178]">Manage staff and account access.</p>
+				</div>
+				<button type="button" className={adminPrimaryAction} onClick={() => {
+					setCreatedStaff(undefined);
+					setAddingStaff(true);
+				}}>Add Staff</button>
+			</div>
+			{createdStaff && <p role="status" className="mb-4! rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
+				{createdStaff.fullName} was added. Use Assign Cinema to grant access to a cinema.
+			</p>}
+			{addingStaff && <AddStaff close={() => setAddingStaff(false)} denied={store.deny} created={staff => {
+				store.staffCreated();
+				setPage(0);
+				setQuery(staff.email);
+				setSearch(staff.email);
+				setCreatedStaff(staff);
+				setAddingStaff(false);
+			}} />}
 			<form
 				className="mb-5 flex max-w-lg gap-2"
 				onSubmit={(event) => {

@@ -7,7 +7,7 @@ const ticket = (id, status, admitted, closes = '2026-10-20T13:15:00Z') => ({
   id, bookingId: `booking-${id}`, customerName: user.fullName,
   details: { movie: 'CHRONICLES OF DUST', cinema: 'The Lumière District 1', seats: ['E5', 'E6'], price: 180000, currency: 'VND' },
   startsAt: '2026-10-20T13:00:00Z', checkInOpensAt: '2026-10-20T12:30:00Z', checkInClosesAt: closes,
-  seatCount: 2, admittedCount: admitted, remainingAdmissions: 2 - admitted, status, qrToken: `test-only-${id}`,
+  seatCount: 2, admittedCount: admitted, refundedCount: 0, blockedCount: 0, remainingAdmissions: 2 - admitted, status, qrToken: `test-only-${id}`,
 });
 const tickets = [ticket('valid', 'VALID', 0), ticket('partial', 'PARTIALLY_USED', 1),
   ticket('used', 'USED', 2), ticket('expired', 'EXPIRED', 0, '2026-10-20T09:00:00Z')];
@@ -74,7 +74,7 @@ for (const role of ['ADMIN', 'CINEMA_STAFF']) {
   const ticketRequests = RequestLogger(/\/api\/v1\/tickets\/mine$/);
   const profileWrites = RequestLogger({ url: /\/api\/v1\/identity\/profile$/, method: 'post' }, { logRequestBody: true, logRequestHeaders: true });
 
-  test.requestHooks(roleMock, ticketRequests, profileWrites)(`${role} dropdown offers own profile and role dashboard; profile edits save`, async t => {
+  test.requestHooks(roleMock, ticketRequests, profileWrites)(`${role} dropdown omits edit; direct profile has no editable form`, async t => {
     saved = false;
     ticketRequests.clear();
     profileWrites.clear();
@@ -82,13 +82,12 @@ for (const role of ['ADMIN', 'CINEMA_STAFF']) {
     const options = Selector('nav[aria-label="Account options"]');
     await t.removeRequestHooks(mock).resizeWindow(1440, 1000).navigateTo(base)
       .click(trigger).expect(options.visible).ok()
-      .expect(options.find('a[href="/account"]').innerText).contains('Edit profile');
+      .expect(options.find('a[href="/account"]').exists).notOk();
     if (role === 'ADMIN') {
       await t.expect(options.find('a[href="/admin"]').innerText).contains('Admin dashboard');
     } else {
       await t.expect(options.find('a[href="/admin"]').exists).notOk()
-        .expect(options.find('button').withText('Staff dashboard').hasAttribute('disabled')).ok()
-        .expect(options.innerText).contains('Coming soon');
+        .expect(options.find('a[href="/staff"]').innerText).contains('Staff dashboard');
     }
     await t.pressKey('esc').expect(options.exists).notOk()
       .expect(trigger.focused).ok()
@@ -102,27 +101,31 @@ for (const role of ['ADMIN', 'CINEMA_STAFF']) {
         const bounds = document.querySelector('nav[aria-label="Account options"]').getBoundingClientRect();
         return bounds.left >= 0 && bounds.right <= innerWidth;
       })()).ok().takeScreenshot(`${role.toLowerCase()}-account-menu-mobile.png`)
-      .click(options.find('a[href="/account"]'))
-      .expect(ClientFunction(() => location.pathname)()).eql('/account')
-      .expect(options.exists).notOk()
+      .navigateTo(`${base}/account`)
       .expect(Selector('#tickets-title').exists).notOk()
-      .expect(Selector('#profile-name').hasAttribute('disabled')).notOk()
-      .expect(Selector('#profile-email').hasAttribute('readonly')).ok()
-      .typeText('#profile-name', updated.fullName, { replace: true })
-      .typeText('#profile-phone', updated.phone, { replace: true })
-      .click(Selector('button').withText('SAVE CHANGES'))
-      .expect(Selector('[role="status"]').withText('has been saved').exists).ok()
-      .expect(profileWrites.count(() => true)).eql(1)
-      .expect(profileWrites.contains(record => record.request.headers['x-csrf-token'] === 'test-csrf')).ok()
-      .expect(ClientFunction(() => document.querySelector('.account-page').scrollWidth <= innerWidth)()).ok()
+      .expect(Selector('#profile-name').exists).notOk()
+      .expect(Selector('button').withText('Link Google').exists).notOk()
+      .expect(Selector('button').withText('SAVE CHANGES').exists).notOk()
+      .expect(profileWrites.count(() => true)).eql(0)
       .expect(ticketRequests.count(() => true)).eql(0);
-    const body = JSON.parse(profileWrites.requests[0].request.body.toString());
-    await t.expect(body).eql({ fullName: updated.fullName, phone: updated.phone });
     if (role === 'ADMIN') {
-      await t.click(Selector('button[aria-label="Account: Updated team member"]'))
+      await t.click(Selector(`button[aria-label="Account: ${member.fullName}"]`))
         .click(options.find('a[href="/admin"]'))
         .expect(ClientFunction(() => location.pathname)()).eql('/admin')
         .expect(Selector('aside[aria-label="Admin navigation"]').exists).ok();
     }
   });
 }
+
+
+test('Customer profile displays Google link outcomes and retry action', async t => {
+  await t.navigateTo(`${base}/account?googleLink=success`)
+    .expect(Selector('[role="status"]').withText('Google linked successfully').exists).ok()
+    .expect(Selector('button').withText('Link Google').visible).ok()
+    .navigateTo(`${base}/account?googleLinkError=GOOGLE_EMAIL_MISMATCH`)
+    .expect(Selector('[role="alert"]').withText('current verified email').exists).ok()
+    .navigateTo(`${base}/account?googleLinkError=GOOGLE_ALREADY_LINKED`)
+    .expect(Selector('[role="alert"]').withText('already linked').exists).ok()
+    .navigateTo(`${base}/account?googleLinkError=invalid_state_parameter`)
+    .expect(Selector('[role="alert"]').withText('cancelled, expired').exists).ok();
+});
