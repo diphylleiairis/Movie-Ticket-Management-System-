@@ -303,6 +303,20 @@ class IdentityIntegrationTests {
         assertEquals(401, result.getResponse().getStatus());
     }
 
+    @Test
+    void verifiedCustomerWithWrongPasswordCannotLogin() throws Exception {
+        UUID customerId = register();
+        identity.verify(customerId, sentCode);
+        var result = postJson(
+            "login",
+            Map.of("email", email, "password", "WrongPassword1"),
+            null
+        );
+        assertEquals(401, result.getResponse().getStatus());
+        mvc.perform(get("/api/v1/identity/me"))
+            .andExpect(status().isUnauthorized());
+    }
+
     @Test void codeFailuresCommitAndLockOutAndExpiredCodesDoNotActivate() {
         UUID challenge = register();
         String wrong = "000000".equals(sentCode) ? "111111" : "000000";
