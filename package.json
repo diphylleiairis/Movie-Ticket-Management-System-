@@ -16,6 +16,8 @@
 		"lint:frontend": "npm run lint --workspace frontend",
 		"dev:frontend": "npm run dev --workspace frontend",
 		"dev:frontend:local": "npm run dev --workspace frontend -- --mode local-db",
+		"test:frontend": "npm run test --workspace frontend",
+		"test:load:seats": "node tests/test-data/run-g11-booking-load.mjs --k6",
 		"test:e2e:browser": "node tests/test-data/check-testcafe-browser.mjs",
 		"test:e2e:identity": "node tests/test-data/run-identity-e2e.mjs",
 		"test:e2e:pages": "node tests/test-data/run-page-recovery-e2e.mjs"
