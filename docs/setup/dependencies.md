@@ -61,10 +61,10 @@ Không cần Supabase Auth SDK cho Identity vì backend hiện sở hữu accoun
 | SQL verification | Có `check-database-alignment.mjs` và builders trong `tests/test-data/`; xem DB guide cho runner PGlite và giới hạn. Không suy native race từ kiểm tra đơn tiến trình. |
 | OpenAPI | Contract API mới là việc G0 trở đi; chưa có generator/UI dependency trong pom. Có thể viết spec trước; chọn tooling/version khi triển khai. |
 | Flyway | Được dự kiến trong tài liệu, chưa có trong pom và startup chưa tự migration. Chỉ bổ sung sau khi kiểm tra lịch sử DB/strategy; không auto-replay V1–V5 lên live. |
-| Vitest + React Testing Library | Dự kiến cho focused component tests, chưa khai báo trong frontend manifest. Không bắt buộc thêm chỉ để viết tài liệu. |
+| Vitest + React Testing Library | Chạy kiểm thử thành phần frontend trong jsdom bằng `npm.cmd run test:frontend`. [Hướng dẫn kiểm thử](running-tests.md#frontend-component-tests-lint-and-build) |
 | QR scanner | G7 cần capability đọc QR bằng camera hoặc thiết bị nhập mã; `qrcode.react` chỉ render. Chọn implementation khi làm Staff UI và kiểm tra camera/browser permissions. |
 | Excel writer | G10 cần XLSX thực với filter/version/source đúng và chống formula injection; CSV hiện tại không thay thế. Chưa chọn thư viện. |
-| Load/restore tools | G11 cần chạy 50 sessions, đo p95 và diễn tập phục hồi. Chưa chọn công cụ load test hay bổ sung hạ tầng từ tài liệu này. |
+| Kiểm thử tải | k6 đo p95 của API đọc sơ đồ ghế trên 50 phiên Khách hàng cô lập. Runner G11 kiểm tra số lượt giữ ghế và phân bổ trong PostgreSQL. [Hướng dẫn chạy k6](running-tests.md#k6-isolated-seat-availability-load) |
 
 Không coi các capability còn thiếu là dependency đã cài, và không tự thêm package/version chưa được kiểm tra.
 

@@ -1,0 +1,54 @@
+@startuml UC_29_activity
+title UC-29 Tạo tài khoản Staff\nActivity Diagram
+skinparam shadowing false
+skinparam activity {
+    BackgroundColor #EDF5F8
+    BorderColor #7195A4
+    DiamondBackgroundColor #FFF6E2
+    DiamondBorderColor #C5A76B
+}
+
+|Admin|
+start
+:Mở biểu mẫu tạo Staff trong Users;
+:Nhập họ tên, email và mật khẩu ban đầu;
+:Chọn Create Staff;
+
+|Hệ thống|
+:Kiểm tra phiên, CSRF và quyền\nAdmin đang hoạt động;
+if (Được phép tạo Staff?) then (Có)
+    :Cắt khoảng trắng đầu cuối của họ tên\nvà chuẩn hóa email;
+    :Kiểm tra dữ liệu theo BM25;
+else (Không)
+    :Từ chối yêu cầu;
+    stop
+endif
+
+if (Dữ liệu hợp lệ?) then (Có)
+    :Tra cứu email trên toàn bộ tài khoản;
+else (Không)
+    :Hiển thị lỗi theo trường;
+    stop
+endif
+
+if (Email đã tồn tại?) then (Có)
+    :Báo email trùng\nvà giữ nguyên tài khoản đã có;
+    stop
+else (Không)
+    :Băm mật khẩu ban đầu\nvà đặt CINEMA_STAFF, ACTIVE;
+endif
+
+:Tạo tài khoản với ràng buộc email duy nhất;
+if (Tạo thành công?) then (Có)
+    :Thông báo thành công và hiển thị\nthông tin quản lý tài khoản trong Users;
+    stop
+else (Không)
+    if (Vi phạm ràng buộc email duy nhất?) then (Có)
+        :Báo email trùng\nvà giữ nguyên tài khoản đã có;
+        stop
+    else (Không)
+        :Báo lỗi tạo tài khoản;
+        stop
+    endif
+endif
+@enduml

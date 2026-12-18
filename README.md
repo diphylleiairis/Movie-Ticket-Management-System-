@@ -109,11 +109,44 @@ npm.cmd run dev:frontend
 
 Frontend: `http://localhost:5173`; backend: `http://localhost:8080`. Google OAuth, email và Docker xem tại [Identity setup](docs/design/identity.md).
 
-## Kiểm tra
+## Kiểm thử
+
+### Frontend với Vitest và React Testing Library
+
+Từ thư mục gốc, cài dependency bằng `npm.cmd install` nếu chưa cài, rồi chạy:
 
 ```powershell
+npm.cmd run test:frontend
 npm.cmd run lint:frontend
 npm.cmd run build:frontend
+```
+
+`test:frontend` kiểm tra giới hạn chọn ghế, xử lý tranh chấp ghế và gửi lại yêu cầu khi mất kết nối. Các ca chạy trong jsdom với API mô phỏng. [Hướng dẫn kiểm thử frontend](docs/setup/running-tests.md#frontend-component-tests-lint-and-build)
+
+### Kiểm thử tải với k6
+
+Cần Docker Desktop, JDK 21 và k6. Cài k6 trên PATH, đặt `k6.exe` tại `artifacts/k6/k6.exe` hoặc trỏ biến `K6_BINARY` đến tệp thực thi. [Cài đặt k6](https://grafana.com/docs/k6/latest/set-up/install-k6/)
+
+Lần đầu, tạo container PostgreSQL thử nghiệm:
+
+```powershell
+docker run --name movie-ticket-g1-tests -e POSTGRES_USER=g1_tests -e POSTGRES_PASSWORD=g1_tests_local_only -e POSTGRES_DB=g1_tests -p 127.0.0.1:15433:5432 -d postgres:17-alpine
+```
+
+Nếu đã tạo container, dùng `docker start movie-ticket-g1-tests`. Từ thư mục gốc, đóng gói backend và chạy bài đo:
+
+```powershell
+Push-Location backend
+.\mvnw.cmd -B -ntp -DskipTests package
+Pop-Location
+npm.cmd run test:load:seats
+```
+
+Mặc định có 50 phiên Khách hàng, mỗi phiên gửi 10 yêu cầu đọc sơ đồ ghế. Dùng `npm.cmd run test:load:seats -- --count 500` để thử với 500 phiên. Bài đo chạy trên backend loopback và PostgreSQL thử nghiệm, yêu cầu 0 lỗi và p95 không quá 2 giây. Kết quả mặc định nằm tại `artifacts/g11-load-k6/results.json`. Các mức tải khác lưu trong thư mục riêng, ví dụ `artifacts/g11-load-k6/500-sessions/`. [Hướng dẫn kiểm thử tải](docs/setup/running-tests.md#k6-isolated-seat-availability-load)
+
+### Kiểm thử trình duyệt với TestCafe
+
+```powershell
 npm.cmd run test:e2e:browser
 npm.cmd run test:e2e:pages
 npm.cmd run test:e2e:identity
