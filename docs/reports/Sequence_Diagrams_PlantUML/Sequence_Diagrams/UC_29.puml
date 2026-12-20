@@ -1,0 +1,52 @@
+@startuml UC_29
+title UC-29 Tạo tài khoản Staff
+hide footbox
+
+actor "Admin" as Admin
+boundary "Giao diện" as UI
+control "Backend" as BE
+database "CSDL" as DB
+
+Admin -> UI: Mở biểu mẫu tạo Staff trong Users
+UI --> Admin: Hiển thị họ tên, email và mật khẩu ban đầu
+Admin -> UI: Nhập thông tin và chọn Create Staff
+UI -> BE: Gửi dữ liệu tạo Staff kèm phiên và mã CSRF
+BE -> BE: Kiểm tra phiên, CSRF và quyền Admin đang hoạt động
+
+alt Yêu cầu thiếu quyền hoặc phiên / CSRF không hợp lệ
+    BE --> UI: Từ chối yêu cầu
+else Được phép tạo Staff
+    BE -> BE: Cắt khoảng trắng đầu cuối của họ tên,\nchuẩn hóa email và kiểm tra dữ liệu BM25
+
+    alt Dữ liệu không hợp lệ
+        BE --> UI: Trả lỗi theo trường
+    else Dữ liệu hợp lệ
+        BE -> DB: Tra cứu email chuẩn hóa trên toàn bộ tài khoản
+        DB --> BE: Kết quả tra cứu
+
+        alt Email đã tồn tại
+            BE --> UI: Báo email trùng, giữ nguyên tài khoản đã có
+        else Chưa tìm thấy email
+            BE -> BE: Băm mật khẩu ban đầu\nĐặt CINEMA_STAFF và ACTIVE
+            BE -> DB: Tạo tài khoản với ràng buộc email duy nhất
+
+            alt Tạo thành công
+                DB --> BE: Thông tin quản lý tài khoản đã tạo
+                BE --> UI: Trả thông tin quản lý tài khoản
+                UI --> Admin: Thông báo thành công và hiển thị Staff trong Users
+            else Email trùng do yêu cầu đồng thời
+                DB --> BE: Vi phạm ràng buộc duy nhất
+                BE --> UI: Báo email trùng, giữ nguyên tài khoản đã có
+            else Lỗi lưu khác
+                DB --> BE: Tạo tài khoản thất bại
+                BE --> UI: Báo lỗi tạo tài khoản
+            end
+        end
+    end
+end
+
+note over Admin, BE
+Admin cung cấp riêng mật khẩu ban đầu cho Staff.
+Quyền làm việc tại rạp được cấp qua Assign Cinema.
+end note
+@enduml

@@ -40,4 +40,4 @@ When adding a frontend npm library, declare it in `frontend/package.json` and up
 
 Installation downloads dependencies but does not start the application, connect to the database, or run tests. The local backend `dev` profile reads the ignored root `.env` file. On a deployed server, supply real environment variables. The backend `test` profile also reads the root `.env`. Its current context-load smoke test uses `POSTGRES_*` if `TEST_DB_URL`, `TEST_DB_USER`, and `TEST_DB_PASSWORD` are absent, so `.\mvnw.cmd test` needs no manual database variables. Configure `TEST_DB_*` for a separate database before adding tests that change data.
 
-The approved structure also calls for Flyway, OpenAPI, Vitest, and React Testing Library. They are planned, but are not declared as installed dependencies yet. Add them when their corresponding migrations, API contract, or focused frontend tests are implemented.
+The frontend workspace includes Vitest, React Testing Library and jsdom for component tests. See the [testing commands](running-tests.md#frontend-component-tests-lint-and-build) and [k6 setup](running-tests.md#k6-isolated-seat-availability-load).

@@ -1,0 +1,48 @@
+@startuml UC_28_activity
+title UC-28 Đổi mật khẩu cá nhân\nActivity Diagram
+skinparam shadowing false
+skinparam activity {
+    BackgroundColor #EDF5F8
+    BorderColor #7195A4
+    DiamondBackgroundColor #FFF6E2
+    DiamondBorderColor #C5A76B
+}
+
+|Admin / Cinema Staff|
+start
+:Mở biểu mẫu đổi mật khẩu;
+:Nhập mật khẩu hiện tại, mật khẩu mới\nvà xác nhận mật khẩu mới;
+:Chọn Change Password;
+
+|Hệ thống|
+:Kiểm tra phiên, CSRF, vai trò\nvà trạng thái của tài khoản đang đăng nhập;
+if (Được phép đổi mật khẩu?) then (Có)
+    :Đối chiếu mật khẩu hiện tại với mã băm;
+else (Không)
+    :Từ chối yêu cầu;
+    stop
+endif
+
+if (Mật khẩu hiện tại đúng?) then (Có)
+    :Kiểm tra chính sách BM01\nvà đối chiếu trường xác nhận;
+else (Không)
+    :Báo sai mật khẩu hiện tại;
+    stop
+endif
+
+if (Mật khẩu mới hợp lệ và xác nhận khớp?) then (Có)
+    :Băm mật khẩu mới và lưu\ntrên cùng tài khoản;
+else (Không)
+    :Hiển thị lỗi tương ứng\nvà giữ mật khẩu hiện tại;
+    stop
+endif
+
+if (Lưu thành công?) then (Có)
+    :Duy trì phiên đang thao tác\nvà vô hiệu hóa các phiên khác;
+    :Thông báo đổi mật khẩu thành công;
+    stop
+else (Không)
+    :Báo lỗi đổi mật khẩu;
+    stop
+endif
+@enduml

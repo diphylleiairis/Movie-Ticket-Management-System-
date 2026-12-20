@@ -87,17 +87,51 @@ See [Identity setup](../design/identity.md) for the full database preparation.
 
 Spring Boot reads the root `.env` file automatically. The `test` profile prefers `TEST_DB_URL`, `TEST_DB_USER`, and `TEST_DB_PASSWORD`. If those variables are absent, the current startup smoke test uses the existing `POSTGRES_*` values from `.env`; you do not need to enter database variables in the terminal. Before adding tests that write or delete data, configure `TEST_DB_*` for a separate test database.
 
-## Frontend: lint and build checks
+## Frontend: component tests, lint and build
 
 Return to the repository root and run:
 
 ```powershell
 cd ..
+npm.cmd run test:frontend
 npm.cmd run lint:frontend
 npm.cmd run build:frontend
 ```
 
-These commands check lint, TypeScript, and the production build. They are not unit tests. Vitest and React Testing Library are not installed yet, and the repository has no frontend unit tests or `npm test` script.
+`test:frontend` runs Vitest and React Testing Library with jsdom. The initial
+Booking cases in [frontend/tests](../../frontend/tests/) exercise seat-selection
+limits, conflict recovery and retry after a lost response. The cases stub the
+Booking API and use the real selection component. TestCafe covers the browser
+workflows and native PostgreSQL suites cover data consistency. [Vitest setup](https://vitest.dev/guide/) · [React Testing Library setup](https://testing-library.com/docs/react-testing-library/setup/)
+
+## k6: isolated seat availability load
+
+Install [Grafana k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) on PATH
+or place the executable at `artifacts/k6/k6.exe` on Windows (`artifacts/k6/k6`
+on Linux or macOS). Set `K6_BINARY` to override either location.
+Start the dedicated `movie-ticket-g1-tests` Docker container used by the G6 runner
+(PostgreSQL published on loopback port 15433), package the backend with JDK 21
+and then run the load test from the repository root.
+
+```powershell
+docker start movie-ticket-g1-tests
+cd backend
+.\mvnw.cmd -B -ntp -DskipTests package
+cd ..
+npm.cmd run test:load:seats
+```
+
+Use `npm.cmd run test:load:seats -- --count 500` to run with 500 sessions.
+The default is 50 sessions. The runner creates two seats per session in a
+Showtime in the dedicated `g11_k6_load_tests` database, then starts a loopback
+backend. k6 sends 10 GET requests per verified Customer session to the
+authenticated seat map. The run requires every response to include the
+expected seat count and the k6 HTTP-duration p95
+to be at most 2 seconds. The existing G11 runner then sends concurrent
+holds and verifies their ownership and allocations in PostgreSQL. Results are
+in ignored `artifacts/g11-load-k6/`. Counts other than 50 use a separate
+subdirectory such as `500-sessions/`. The original Node.js workload remains
+available via `node tests/test-data/run-g11-booking-load.mjs`.
 
 ## TestCafe: browser E2E tests
 

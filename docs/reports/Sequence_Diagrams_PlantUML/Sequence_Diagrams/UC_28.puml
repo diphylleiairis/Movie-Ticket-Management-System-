@@ -1,0 +1,40 @@
+@startuml UC_28
+title UC-28 Đổi mật khẩu cá nhân
+hide footbox
+
+actor "Admin / Cinema Staff" as User
+boundary "Giao diện" as UI
+control "Backend" as BE
+database "CSDL" as DB
+
+User -> UI: Mở biểu mẫu đổi mật khẩu
+UI --> User: Hiển thị ba trường mật khẩu dạng ẩn
+User -> UI: Nhập mật khẩu hiện tại, mật khẩu mới,\nxác nhận mật khẩu mới và chọn Change Password
+UI -> BE: Gửi dữ liệu đổi mật khẩu kèm phiên và mã CSRF
+
+BE -> BE: Kiểm tra phiên và mã CSRF\nXác định tài khoản từ phiên hiện tại
+BE -> DB: Đọc vai trò, trạng thái và mã băm mật khẩu
+DB --> BE: Thông tin tài khoản nếu phiên hợp lệ
+
+alt Phiên hoặc CSRF không hợp lệ,\nhoặc tài khoản không hoạt động / sai vai trò
+    BE --> UI: Từ chối yêu cầu
+else Admin hoặc Cinema Staff đang hoạt động
+    BE -> BE: Xác minh mật khẩu hiện tại với mã băm\nKiểm tra mật khẩu mới theo BM01 và trường xác nhận
+
+    alt Mật khẩu hiện tại sai hoặc dữ liệu mới không hợp lệ
+        BE --> UI: Trả lỗi tương ứng, giữ mật khẩu hiện tại
+    else Dữ liệu hợp lệ
+        BE -> BE: Băm mật khẩu mới
+        BE -> DB: Lưu mã băm mới trên cùng tài khoản
+        DB --> BE: Kết quả lưu
+        alt Lưu thành công
+            BE -> BE: Duy trì phiên đang thao tác\nVô hiệu hóa các phiên khác của tài khoản
+            BE --> UI: Đổi mật khẩu thành công
+        else Lưu thất bại
+            BE --> UI: Báo lỗi đổi mật khẩu
+        end
+    end
+end
+
+UI --> User: Hiển thị kết quả
+@enduml

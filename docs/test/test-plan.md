@@ -97,8 +97,8 @@ Black-box/White-box là phương pháp thiết kế kiểm thử, không đồng
 | Unit backend         | JUnit 5, Mockito                              | White-box các nhánh validation, trạng thái, điều kiện và lỗi adapter  |
 | Integration backend  | Spring Boot Test, PostgreSQL test             | REST/security, transaction, persistence, rollback và tranh chấp thật  |
 | Browser acceptance   | TestCafe                                      | Black-box luồng Customer/Admin/Staff, lỗi và phục hồi qua trình duyệt |
-| Frontend chuyên biệt | Vitest + React Testing Library theo kiến trúc | Kế hoạch cho logic phức tạp; hiện chưa được cài đặt trong frontend    |
-| Hiệu năng            | Bộ phát tải API, đề xuất k6 hoặc JMeter       | Đo NFR-04/05; bổ sung cấu hình/script trước khi chạy                  |
+| Kiểm thử thành phần frontend | Vitest + React Testing Library, jsdom | Giới hạn chọn ghế, phục hồi khi ghế vừa bị giữ và gửi lại cùng yêu cầu khi mất kết nối. [Hướng dẫn kiểm thử](../setup/running-tests.md#frontend-component-tests-lint-and-build) |
+| Hiệu năng            | k6 và runner G11 với PostgreSQL cô lập        | Đo p95 của API đọc sơ đồ ghế trên 50 phiên và kiểm tra phân bổ sau khi giữ ghế đồng thời. [Hướng dẫn chạy k6](../setup/running-tests.md#k6-isolated-seat-availability-load) |
 | Coverage             | Đề xuất JaCoCo cho Java                       | Báo cáo statement/branch coverage; cần cấu hình trước khi thu thập    |
 
 ## 5. Kế hoạch Black-box testing
