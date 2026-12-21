@@ -14,6 +14,5 @@ public class DAPositive02Test {
         int result = new Calculator().add(FIRST, SECOND);
 
         assertTrue("sum should be positive", result > ZERO);
-        assertTrue("sum should be positive", result > ZERO);
     }
 }

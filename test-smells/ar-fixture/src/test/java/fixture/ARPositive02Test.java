@@ -15,7 +15,7 @@ public class ARPositive02Test {
     public void testSubtractionHasTwoUndocumentedAssertions() {
         int result = new Calculator().subtract(FIRST, SECOND);
 
-        assertEquals(EXPECTED_DIFFERENCE, result);
-        assertTrue(result < ZERO);
+        assertEquals("difference should match", EXPECTED_DIFFERENCE, result);
+        assertTrue("difference should be negative", result < ZERO);
     }
 }

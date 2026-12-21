@@ -14,6 +14,5 @@ public class DAPositive01Test {
         int result = new Calculator().add(FIRST, SECOND);
 
         assertEquals("sum should match", EXPECTED_SUM, result);
-        assertEquals("sum should match", EXPECTED_SUM, result);
     }
 }

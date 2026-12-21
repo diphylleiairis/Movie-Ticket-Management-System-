@@ -15,7 +15,7 @@ public class ARPositive01Test {
     public void testAdditionHasTwoUndocumentedAssertions() {
         int result = new Calculator().add(FIRST, SECOND);
 
-        assertEquals(EXPECTED_SUM, result);
-        assertTrue(result > ZERO);
+        assertEquals("sum should match", EXPECTED_SUM, result);
+        assertTrue("sum should be positive", result > ZERO);
     }
 }

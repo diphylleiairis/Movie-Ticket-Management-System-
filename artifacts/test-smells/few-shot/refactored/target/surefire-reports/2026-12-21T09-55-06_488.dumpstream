@@ -1,0 +1,5 @@
+# Created at 2026-12-21T09:55:07.428
+Boot Manifest-JAR contains absolute paths in classpath 'D:\DoAn\Kiem_Chung_Phan_Mem\Movie-Ticket-Management-System-\artifacts\test-smells\few-shot\refactored\target\test-classes'
+Hint: <argLine>-Djdk.net.URLClassPath.disableClassPathURLCheck=true</argLine>
+'other' has different root
+
