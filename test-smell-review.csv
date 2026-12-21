@@ -1,0 +1,137 @@
+﻿File,Smell,Result,Method,Evidence,Explanation
+ReportWorkbookTests.java,Assertion Roulette,Present,workbookPreservesVersionAmountsAndFormulaLikeReferencesAsText,"assertEquals(id.toString(), …); … assertEquals(""=1+1"", …);",Multiple assertions or expectations occur in one test method without messages.
+ReportWorkbookTests.java,Conditional Test Logic,Absent,—,—,No explicit branch or loop found in the test methods.
+ReportWorkbookTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+ReportWorkbookTests.java,Magic Number Test,Present,workbookPreservesVersionAmountsAndFormulaLikeReferencesAsText,summary.getRow(8).getCell(1); expected -300.25,Numeric literal appears in test data or an expected value without a named constant.
+AdminBookingsTests.java,Assertion Roulette,Present,listIncludesOldUnconfirmedBookingsWithOriginalMoneyAndAllPages,"assertEquals(80, result.total()); … assertEquals(""Archived movie"", …);",Multiple assertions or expectations occur in one test method without messages.
+AdminBookingsTests.java,Conditional Test Logic,Absent,—,—,No explicit branch or loop found in the test methods.
+AdminBookingsTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+AdminBookingsTests.java,Magic Number Test,Present,listIncludesOldUnconfirmedBookingsWithOriginalMoneyAndAllPages,"assertEquals(80, result.total())",Numeric literal appears in test data or an expected value without a named constant.
+AdminDashboardSecurityTests.java,Assertion Roulette,Present,adminReadsUncachedOverviewWithDefaultPeriod,".andExpect(status().isOk()).andExpect(header().string(""Cache-Control"", ""no-store""));",Multiple assertions or expectations occur in one test method without messages.
+AdminDashboardSecurityTests.java,Conditional Test Logic,Absent,—,—,No explicit branch or loop found in the test methods.
+AdminDashboardSecurityTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+AdminDashboardSecurityTests.java,Magic Number Test,Present,adminCanChooseWeek,"get(""/api/v1/admin/dashboard?days=7"")",Numeric literal appears in test data or an expected value without a named constant.
+AdminDashboardTests.java,Assertion Roulette,Present,emptyDatabaseReturnsEmptyOverviewAndVietnamCalendarBoundaries,"assertEquals(LocalDate.parse(""2026-10-26""), …); … assertTrue(result.genres().isEmpty());",Multiple assertions or expectations occur in one test method without messages.
+AdminDashboardTests.java,Conditional Test Logic,Absent,—,—,No explicit branch or loop found in the test methods.
+AdminDashboardTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+AdminDashboardTests.java,Magic Number Test,Present,acceptedAdmissionsDrivePopularityAndRecentKeepsOriginalCurrencyAndStatus,"dashboard.overview(30); assertEquals(5, …)",Numeric literal appears in test data or an expected value without a named constant.
+BookingSettingsHttpIntegrationTests.java,Assertion Roulette,Present,sessionAdminPublishesAtomicallyThroughHttpAndRealDatabase,".andExpect(jsonPath(""$.maxSeats"").value(51)); … assertEquals(after, repo.current(false));",Multiple assertions or expectations occur in one test method without messages.
+BookingSettingsHttpIntegrationTests.java,Conditional Test Logic,Absent,—,—,No explicit branch or loop found in the test methods.
+BookingSettingsHttpIntegrationTests.java,Duplicate Assert,Uncertain,sessionAdminPublishesAtomicallyThroughHttpAndRealDatabase,Same status/maxSeats check occurs on admin and public settings reads.,Repeated assertion may be redundant; distinct state or endpoint makes this definition-dependent.
+BookingSettingsHttpIntegrationTests.java,Magic Number Test,Present,sessionAdminPublishesAtomicallyThroughHttpAndRealDatabase,"{""maxSeats"":51,""holdMinutes"":61,""bufferMinutes"":181,""refundMinutes"":10081}",Numeric literal appears in test data or an expected value without a named constant.
+BookingSettingsPersistenceTests.java,Assertion Roulette,Present,oldAndNewRecordsKeepOneVersionAndOriginalDeadlines,"assertEquals(first, …); … assertEquals(12, …captured_max_seats…);",Multiple assertions or expectations occur in one test method without messages.
+BookingSettingsPersistenceTests.java,Conditional Test Logic,Present,publicationWaitsForCapturedCreationAndNewCinemaUsesNewVersion,"if (!release.await(12, TimeUnit.SECONDS)) …",Explicit branch or loop occurs inside the test method.
+BookingSettingsPersistenceTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+BookingSettingsPersistenceTests.java,Magic Number Test,Present,oldAndNewRecordsKeepOneVersionAndOriginalDeadlines,"assertEquals(12, …captured_max_seats…)",Numeric literal appears in test data or an expected value without a named constant.
+BookingSettingsSecurityTests.java,Assertion Roulette,Present,anonymousDenied,".andExpect(status().isUnauthorized()).andExpect(header().exists(""X-Request-ID""));",Multiple assertions or expectations occur in one test method without messages.
+BookingSettingsSecurityTests.java,Conditional Test Logic,Present,missingOrExtraFieldsRejected,"for (String body : List.of(""{}"", …))",Explicit branch or loop occurs inside the test method.
+BookingSettingsSecurityTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+BookingSettingsSecurityTests.java,Magic Number Test,Present,validWriteUsesSessionActorAndStaleWriteConflicts,"new BookingSettings.Version(2, 12, 5, 7, 180, …)",Numeric literal appears in test data or an expected value without a named constant.
+BookingSettingsTests.java,Assertion Roulette,Present,positiveInt32HasNoBusinessCeiling,assertDoesNotThrow(…); assertThrows(…); assertThrows(…);,Multiple assertions or expectations occur in one test method without messages.
+BookingSettingsTests.java,Conditional Test Logic,Absent,—,—,No explicit branch or loop found in the test methods.
+BookingSettingsTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+BookingSettingsTests.java,Magic Number Test,Present,durationUsesLongSecondsAndRejectsTimestampOverflow,now.plusSeconds(128849018820L),Numeric literal appears in test data or an expected value without a named constant.
+G5IntegrationTests.java,Assertion Roulette,Present,httpOwnershipCsrfReplay,".andExpect(status().isOk()) … assertEquals(1, …);",Multiple assertions or expectations occur in one test method without messages.
+G5IntegrationTests.java,Conditional Test Logic,Present,atomicRejectsInvalidSelectionAndReplaysOriginal,for (var invalid : List.of(…)),Explicit branch or loop occurs inside the test method.
+G5IntegrationTests.java,Duplicate Assert,Uncertain,timeoutAndEndAreAtomicOwnedAndRepeatable,"assertEquals(""CANCELLED"", expiration.end(actor, next.id()).hold().status()); appears twice.",Repeated assertion may be redundant; distinct state or endpoint makes this definition-dependent.
+G5IntegrationTests.java,Magic Number Test,Present,timeoutAndEndAreAtomicOwnedAndRepeatable,"assertEquals(2, jdbc.queryForObject(…))",Numeric literal appears in test data or an expected value without a named constant.
+G6IntegrationTests.java,Assertion Roulette,Present,adminProvisionsOneStaffAccountWithPasswordLoginAndNoCinema,"assertEquals(List.of(201, 409), …); … assertEquals(0, …);",Multiple assertions or expectations occur in one test method without messages.
+G6IntegrationTests.java,Conditional Test Logic,Present,adminProvisionsOneStaffAccountWithPasswordLoginAndNoCinema,for (String email : List.of(…)),Explicit branch or loop occurs inside the test method.
+G6IntegrationTests.java,Duplicate Assert,Uncertain,manualRefundRetriesFailedLocalCommitWithoutCallingProvider,"assertEquals(0, refunds.get()) appears before and after completion.",Repeated assertion may be redundant; distinct state or endpoint makes this definition-dependent.
+G6IntegrationTests.java,Magic Number Test,Present,reportingUsesVerifiedOccurrenceAndDeniesUnauthorizedAccess,"assertEquals(250000, report.path(""gross"").asInt())",Numeric literal appears in test data or an expected value without a named constant.
+G11ArchiveLookupTests.java,Assertion Roulette,Present,adminOnlyLookupAndIdempotentRetrievalRequestOnVerifiedPackage,".andExpect(status().isForbidden()); … assertEquals(1, …);",Multiple assertions or expectations occur in one test method without messages.
+G11ArchiveLookupTests.java,Conditional Test Logic,Absent,—,—,No explicit branch or loop found in the test methods.
+G11ArchiveLookupTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+G11ArchiveLookupTests.java,Magic Number Test,Present,adminOnlyLookupAndIdempotentRetrievalRequestOnVerifiedPackage,Duration.ofHours(24),Numeric literal appears in test data or an expected value without a named constant.
+AdminMoviePostersSecurityTests.java,Assertion Roulette,Present,invalidImagesAndProviderFailureReturnUsefulErrors,".andExpect(status().isBadRequest()).andExpect(jsonPath(""$.code"").value(""INVALID_POSTER""));",Multiple assertions or expectations occur in one test method without messages.
+AdminMoviePostersSecurityTests.java,Conditional Test Logic,Absent,—,—,No explicit branch or loop found in the test methods.
+AdminMoviePostersSecurityTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+AdminMoviePostersSecurityTests.java,Magic Number Test,Present,adminReceivesTheUploadedPublicUrlWithoutCaching,"new byte[] {1, 2, 3}",Numeric literal appears in test data or an expected value without a named constant.
+AdminMoviesSecurityTests.java,Assertion Roulette,Present,anonymousCannotListOrCreate,"Two .andExpect(status().isUnauthorized()) checks, then verifyNoInteractions(movies).",Multiple assertions or expectations occur in one test method without messages.
+AdminMoviesSecurityTests.java,Conditional Test Logic,Absent,—,—,No explicit branch or loop found in the test methods.
+AdminMoviesSecurityTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+AdminMoviesSecurityTests.java,Magic Number Test,Present,adminCreatesAndListsUncachedMovies,"""durationMinutes"":120",Numeric literal appears in test data or an expected value without a named constant.
+AdminMoviesTests.java,Assertion Roulette,Present,missingGenresOrInvalidSlugDoesNotWrite,"Two assertThrows(AdminMovies.InvalidMovie.class, …) calls",Multiple assertions or expectations occur in one test method without messages.
+AdminMoviesTests.java,Conditional Test Logic,Absent,—,—,No explicit branch or loop found in the test methods.
+AdminMoviesTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+AdminMoviesTests.java,Magic Number Test,Present,createsMovieUsingNormalizedFieldsAndOneLinkPerGenre,"input(""movie"", ""120"", …)",Numeric literal appears in test data or an expected value without a named constant.
+G3IntegrationTests.java,Assertion Roulette,Present,editKeepsHistoricalSnapshotAndInvalidDurationRollsBack,".content(payload(""Edited title"", ""100"")).andExpect(status().isOk()); … assertEquals(100, …);",Multiple assertions or expectations occur in one test method without messages.
+G3IntegrationTests.java,Conditional Test Logic,Present,adminAuthorizationCsrfAndMissingMovie,"for (String role : List.of(""CUSTOMER"",""CINEMA_STAFF""))",Explicit branch or loop occurs inside the test method.
+G3IntegrationTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+G3IntegrationTests.java,Magic Number Test,Present,editKeepsHistoricalSnapshotAndInvalidDurationRollsBack,"payload(""Edited title"", ""100"")",Numeric literal appears in test data or an expected value without a named constant.
+G3PersistenceTests.java,Assertion Roulette,Present,layoutAssignmentCommitsBeforeWaitingFirstShowtime,"assertNotNull(waiting.get().get(10, TimeUnit.SECONDS)); … assertEquals(…);",Multiple assertions or expectations occur in one test method without messages.
+G3PersistenceTests.java,Conditional Test Logic,Present,archivedMovieRejectsNewScreeningsInEveryStateWithoutLockingUnusedHall,"for (String state : List.of(""DRAFT"",""PUBLISHED"",""REMOVED""))",Explicit branch or loop occurs inside the test method.
+G3PersistenceTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+G3PersistenceTests.java,Magic Number Test,Present,layoutAssignmentCommitsBeforeWaitingFirstShowtime,"get(10, TimeUnit.SECONDS)",Numeric literal appears in test data or an expected value without a named constant.
+MoviePostersTests.java,Assertion Roulette,Present,rejectsEmptyOversizedSvgAndSpoofedImageContentWithoutUploading,assertThrows(…); … verifyNoInteractions(storage);,Multiple assertions or expectations occur in one test method without messages.
+MoviePostersTests.java,Conditional Test Logic,Present,rejectsEmptyOversizedSvgAndSpoofedImageContentWithoutUploading,"for (byte[] image : new byte[][] {null, {}, …})",Explicit branch or loop occurs inside the test method.
+MoviePostersTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+MoviePostersTests.java,Magic Number Test,Present,rejectsEmptyOversizedSvgAndSpoofedImageContentWithoutUploading,new byte[MoviePosters.MAX_BYTES + 1],Numeric literal appears in test data or an expected value without a named constant.
+SupabasePosterStorageTests.java,Assertion Roulette,Present,secretKeyStaysInApiKeyHeaderAndUploadReturnsStablePublicUrl,"assertEquals(""sb_secret_test"", …); assertNull(auth.get()); …",Multiple assertions or expectations occur in one test method without messages.
+SupabasePosterStorageTests.java,Conditional Test Logic,Absent,—,—,No explicit branch or loop found in the test methods.
+SupabasePosterStorageTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+SupabasePosterStorageTests.java,Magic Number Test,Present,providerErrorsAreSanitizedAndNeverAutomaticallyRetried,"@ValueSource(ints = {400, 401, 403, 429, 500})",Numeric literal appears in test data or an expected value without a named constant.
+AdminAccountStatusTests.java,Assertion Roulette,Present,cannotBypassRegistrationVerification,"assertEquals(""EMAIL_NOT_VERIFIED"", …); … verifyNoInteractions(mail);",Multiple assertions or expectations occur in one test method without messages.
+AdminAccountStatusTests.java,Conditional Test Logic,Present,cannotBypassRegistrationVerification,"for (String status : List.of(""ACTIVE"", ""SUSPENSE""))",Explicit branch or loop occurs inside the test method.
+AdminAccountStatusTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+AdminAccountStatusTests.java,Magic Number Test,Present,unsupportedStatusNeverWrites,"assertEquals(400, …status())",Numeric literal appears in test data or an expected value without a named constant.
+AdminManagementSecurityTests.java,Assertion Roulette,Present,otherRolesCannotListOrUpdate,.andExpect(status().isForbidden()); … verifyNoInteractions(accounts);,Multiple assertions or expectations occur in one test method without messages.
+AdminManagementSecurityTests.java,Conditional Test Logic,Present,anonymousCannotReadEitherList,"for (String path : List.of(""users"", ""bookings""))",Explicit branch or loop occurs inside the test method.
+AdminManagementSecurityTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+AdminManagementSecurityTests.java,Magic Number Test,Present,adminReadsUncachedBoundedPages,"get(""/api/v1/admin/users?page=2&size=25&q=Alex"")",Numeric literal appears in test data or an expected value without a named constant.
+EmailChangesIntegrationTests.java,Assertion Roulette,Present,httpChangeKeepsCurrentSessionRevokesOthersAndResetTokensAndPreservesGoogle,"assertEquals(201, …); … assertEquals(…);",Multiple assertions or expectations occur in one test method without messages.
+EmailChangesIntegrationTests.java,Conditional Test Logic,Present,wrongAttemptsPersistAndIdenticalRetryDoesNotSpendAnotherAttempt,for (int n = 0; n < 2; n++),Explicit branch or loop occurs inside the test method.
+EmailChangesIntegrationTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+EmailChangesIntegrationTests.java,Magic Number Test,Present,wrongAttemptsPersistAndIdenticalRetryDoesNotSpendAnotherAttempt,for (int n = 0; n < 2; n++),Numeric literal appears in test data or an expected value without a named constant.
+EmailChangesTests.java,Assertion Roulette,Present,roleChecksAlsoProtectConfirmAndResend,"Two assertEquals(403, …) calls, then repository and mail verifications",Multiple assertions or expectations occur in one test method without messages.
+EmailChangesTests.java,Conditional Test Logic,Present,confirmationUsesStrictServerExpiry,if (second < 600),Explicit branch or loop occurs inside the test method.
+EmailChangesTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+EmailChangesTests.java,Magic Number Test,Present,confirmationUsesStrictServerExpiry,if (second < 600),Numeric literal appears in test data or an expected value without a named constant.
+GoogleReturnNavigationTests.java,Assertion Roulette,Present,customerAccountCanRetainQuery,"assertEquals(""/account"", …); assertEquals(""/account?from=login"", …);",Multiple assertions or expectations occur in one test method without messages.
+GoogleReturnNavigationTests.java,Conditional Test Logic,Absent,—,—,No explicit branch or loop found in the test methods.
+GoogleReturnNavigationTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+GoogleReturnNavigationTests.java,Magic Number Test,Absent,—,—,No numeric literal meeting the applied criterion found.
+IdentityGoogleRoleTests.java,Assertion Roulette,Absent,Absent,Each test delegates one check to assertUnavailable(…).,No multi-assert test method found.
+IdentityGoogleRoleTests.java,Conditional Test Logic,Absent,—,—,No explicit branch or loop found in the test methods.
+IdentityGoogleRoleTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+IdentityGoogleRoleTests.java,Magic Number Test,Absent,—,—,No numeric literal meeting the applied criterion found.
+IdentityIntegrationTests.java,Assertion Roulette,Present,adminMovieCreationPersistsGenresAndRejectsDuplicateOrInvalidRequests,Multiple .andExpect(…) checks and database assertions,Multiple assertions or expectations occur in one test method without messages.
+IdentityIntegrationTests.java,Conditional Test Logic,Present,codeFailuresCommitAndLockOutAndExpiredCodesDoNotActivate,for (int i = 0; i < 5; i++),Explicit branch or loop occurs inside the test method.
+IdentityIntegrationTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+IdentityIntegrationTests.java,Magic Number Test,Present,codeFailuresCommitAndLockOutAndExpiredCodesDoNotActivate,for (int i = 0; i < 5; i++),Numeric literal appears in test data or an expected value without a named constant.
+IdentityPasswordResetTests.java,Assertion Roulette,Present,missingAccountReportsNotFoundWithoutIssuingReset,"assertEquals(404, …); assertEquals(""ACCOUNT_NOT_FOUND"", …); … verifyNoReset();",Multiple assertions or expectations occur in one test method without messages.
+IdentityPasswordResetTests.java,Conditional Test Logic,Present,customerResetUsesStrictThirtyMinuteExpiry,if (elapsedSeconds < 1800),Explicit branch or loop occurs inside the test method.
+IdentityPasswordResetTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+IdentityPasswordResetTests.java,Magic Number Test,Present,customerResetUsesStrictThirtyMinuteExpiry,"@ValueSource(longs = {1799, 1800, 1801})",Numeric literal appears in test data or an expected value without a named constant.
+IdentityProfileTests.java,Assertion Roulette,Present,updatesOnlyTheAuthenticatedAccountAndNormalizesFields,"assertEquals(id, …); assertEquals(role, …); … verify(…);",Multiple assertions or expectations occur in one test method without messages.
+IdentityProfileTests.java,Conditional Test Logic,Absent,—,—,No explicit branch or loop found in the test methods.
+IdentityProfileTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+IdentityProfileTests.java,Magic Number Test,Present,invalidNameOrPhoneDoesNotWrite,"""x"".repeat(151)",Numeric literal appears in test data or an expected value without a named constant.
+IdentityVerificationRoleTests.java,Assertion Roulette,Present,provisionedRolesCannotRedeemOrResendRegistrationChallenges,"Two assertEquals(""INVALID_VERIFICATION_CODE"", …) checks, then verifications",Multiple assertions or expectations occur in one test method without messages.
+IdentityVerificationRoleTests.java,Conditional Test Logic,Absent,—,—,No explicit branch or loop found in the test methods.
+IdentityVerificationRoleTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+IdentityVerificationRoleTests.java,Magic Number Test,Present,provisionedRolesCannotRedeemOrResendRegistrationChallenges,Instant.EPOCH.plusSeconds(600),Numeric literal appears in test data or an expected value without a named constant.
+ResendIdentityMailTests.java,Assertion Roulette,Present,verificationUsesServerCredentialsAndPreservesLeadingZeroes,"assertEquals(1, …); … assertFalse(message.get().has(""react""));",Multiple assertions or expectations occur in one test method without messages.
+ResendIdentityMailTests.java,Conditional Test Logic,Present,missingCredentialsOrSenderDoesNotContactProvider,for (var config : new String[][] {…}),Explicit branch or loop occurs inside the test method.
+ResendIdentityMailTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+ResendIdentityMailTests.java,Magic Number Test,Present,verificationUsesServerCredentialsAndPreservesLeadingZeroes,"assertEquals(1, requests.get())",Numeric literal appears in test data or an expected value without a named constant.
+PaymentProvidersTests.java,Assertion Roulette,Present,sepayCodePreservesFullUuidInExactly25UppercaseBase36Characters,"assertTrue(…); assertEquals(27, …); assertTrue(…);",Multiple assertions or expectations occur in one test method without messages.
+PaymentProvidersTests.java,Conditional Test Logic,Present,sepayCodePreservesFullUuidInExactly25UppercaseBase36Characters,for(int n=0;n<100;n++),Explicit branch or loop occurs inside the test method.
+PaymentProvidersTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+PaymentProvidersTests.java,Magic Number Test,Present,sepayCodePreservesFullUuidInExactly25UppercaseBase36Characters,"assertEquals(27, code.length())",Numeric literal appears in test data or an expected value without a named constant.
+G4IntegrationTests.java,Assertion Roulette,Present,createEditMoveRemovePreservesCapturedPolicyAndPhysicalHistory,"assertEquals(""2035-03-01T12:00:00Z"", …); assertEquals(15, …); …",Multiple assertions or expectations occur in one test method without messages.
+G4IntegrationTests.java,Conditional Test Logic,Present,invalidInputsAndArchivedMovieDoNotWrite,"for(String price : List.of(""0"",""-1"",""0.001"",…))",Explicit branch or loop occurs inside the test method.
+G4IntegrationTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+G4IntegrationTests.java,Magic Number Test,Present,createEditMoveRemovePreservesCapturedPolicyAndPhysicalHistory,"assertEquals(15, …capturedBufferMinutes…)",Numeric literal appears in test data or an expected value without a named constant.
+G4PersistenceTests.java,Assertion Roulette,Present,databaseExclusionRejectsConcurrentDifferentMoviesEvenWithoutApplicationChecks,"assertEquals(""23P01"", …); assertEquals(1, …);",Multiple assertions or expectations occur in one test method without messages.
+G4PersistenceTests.java,Conditional Test Logic,Absent,—,—,No explicit branch or loop found in the test methods.
+G4PersistenceTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+G4PersistenceTests.java,Magic Number Test,Present,databaseExclusionRejectsConcurrentDifferentMoviesEvenWithoutApplicationChecks,"get(10, TimeUnit.SECONDS)",Numeric literal appears in test data or an expected value without a named constant.
+MyTicketsTests.java,Assertion Roulette,Present,partialCheckInStaysUsableAndClosingBoundaryIsInclusive,"assertEquals(""PARTIALLY_USED"", …); assertEquals(2, …); …",Multiple assertions or expectations occur in one test method without messages.
+MyTicketsTests.java,Conditional Test Logic,Absent,—,—,No explicit branch or loop found in the test methods.
+MyTicketsTests.java,Duplicate Assert,Uncertain,historyUsesInclusiveShowtimeCutoff,"assertEquals(1, service.forCustomer(customer).tickets().size()); appears twice.",Repeated assertion may be redundant; distinct state or endpoint makes this definition-dependent.
+MyTicketsTests.java,Magic Number Test,Present,partialCheckInStaysUsableAndClosingBoundaryIsInclusive,"assertEquals(2, ticket.remainingAdmissions())",Numeric literal appears in test data or an expected value without a named constant.
+TicketQrTokensTests.java,Assertion Roulette,Present,recoversOriginalTokenAndRejectsMissingKeyTamperingAndHashMismatch,assertEquals(…); assertNull(…); … assertNull(…);,Multiple assertions or expectations occur in one test method without messages.
+TicketQrTokensTests.java,Conditional Test Logic,Absent,—,—,No explicit branch or loop found in the test methods.
+TicketQrTokensTests.java,Duplicate Assert,Absent,—,—,No redundant repeated assertion found under the applied method-level criterion.
+TicketQrTokensTests.java,Magic Number Test,Present,recoversOriginalTokenAndRejectsMissingKeyTamperingAndHashMismatch,"new byte[32]; new byte[12]; new GCMParameterSpec(128, iv)",Numeric literal appears in test data or an expected value without a named constant.
