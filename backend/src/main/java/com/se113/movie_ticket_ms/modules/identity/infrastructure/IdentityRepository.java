@@ -87,6 +87,15 @@ public class IdentityRepository {
         return id;
     }
 
+    public Optional<UUID> pendingRegistrationChallenge(UUID userId, String email) {
+        return jdbc.query("""
+            select id from movie_app.email_verifications
+            where user_id = ? and target_email = ? and purpose = 'REGISTRATION'
+                and consumed_at is null and superseded_at is null
+            order by created_at desc, id desc limit 1
+            """, (rs, n) -> rs.getObject("id", UUID.class), userId, email).stream().findFirst();
+    }
+
     public Optional<Challenge> challenge(UUID id) {
         return jdbc.query("select * from movie_app.email_verifications where id = ? and purpose = 'REGISTRATION'", (rs, n) ->
             new Challenge(id, rs.getObject("user_id", UUID.class), rs.getString("target_email"), rs.getString("token_hash"),

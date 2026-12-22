@@ -13,6 +13,17 @@ public class IdentityException extends RuntimeException {
     public int status() { return status; }
     public String code() { return code; }
 
+    public static final class VerificationRequired extends IdentityException {
+        private final java.util.UUID challengeId;
+
+        public VerificationRequired(java.util.UUID challengeId) {
+            super(403, "EMAIL_NOT_VERIFIED", "Verify your email before signing in.");
+            this.challengeId = challengeId;
+        }
+
+        public java.util.UUID challengeId() { return challengeId; }
+    }
+
     // Verification failures must commit their failed-attempt counter.
     public static final class InvalidCode extends IdentityException {
         public InvalidCode() {

@@ -3,6 +3,7 @@ package com.se113.movie_ticket_ms.modules.identity.infrastructure;
 import com.se113.movie_ticket_ms.modules.identity.application.IdentityMail;
 import java.net.http.HttpClient;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -40,20 +41,26 @@ public class ResendIdentityMail implements IdentityMail {
 
     @Override
     public void verification(String email, String code) {
-        send(email, "Verify your movie ticket account", "email-verification",
-            Map.of("VERIFICATION_CODE", code));
+        String instructions = "Enter this code on the verification screen. It expires in 10 minutes and can be used once.";
+        send(email, "Verify your movie ticket account", "email-verification", Map.of(
+            "text", "Verification code: " + code + "\n\n" + instructions,
+            "html", "<h1>Verify your email</h1><p>Verification code: <strong>" + code
+                + "</strong></p><p>" + instructions + "</p>"));
     }
 
     @Override
     public void passwordReset(String email, String token, String fullName) {
         send(email, "Reset your movie ticket password", "password-reset",
-            Map.of("RESET_URL", PasswordResetEmail.url(frontend, token), "USER_NAME", fullName));
+            Map.of("template", Map.of("id", "password-reset", "variables",
+                Map.of("RESET_URL", PasswordResetEmail.url(frontend, token), "USER_NAME", fullName))));
     }
 
-    private void send(String email, String subject, String template, Map<String, String> variables) {
+    private void send(String email, String subject, String messageType, Map<String, ?> content) {
         if (apiKey.isBlank() || from.isBlank()) throw new DeliveryUnavailable();
-        var payload = Map.of("from", from, "to", List.of(email), "subject", subject,
-            "template", Map.of("id", template, "variables", variables));
+        var payload = new HashMap<String, Object>(content);
+        payload.put("from", from);
+        payload.put("to", List.of(email));
+        payload.put("subject", subject);
         try {
             var response = client.post().uri("/emails")
                 .headers(headers -> headers.setBearerAuth(apiKey))
@@ -62,10 +69,10 @@ public class ResendIdentityMail implements IdentityMail {
                 .retrieve().body(SentEmail.class);
             if (response == null || response.id() == null || response.id().isBlank()) throw new DeliveryUnavailable();
         } catch (RestClientResponseException ex) {
-            log.warn("Resend delivery rejected for template {} (HTTP {})", template, ex.getStatusCode().value());
+            log.warn("Resend delivery rejected for {} (HTTP {})", messageType, ex.getStatusCode().value());
             throw new DeliveryUnavailable();
         } catch (RestClientException ex) {
-            log.warn("Resend request failed for template {}", template);
+            log.warn("Resend request failed for {}", messageType);
             throw new DeliveryUnavailable();
         }
     }

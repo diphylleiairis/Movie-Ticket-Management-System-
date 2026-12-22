@@ -281,7 +281,14 @@ class IdentityIntegrationTests {
         assertEquals("PENDING_VERIFICATION", jdbc.queryForObject("select status from movie_app.users", String.class));
         assertFalse(jdbc.queryForObject("select password_hash from movie_app.users", String.class).contains("Password123"));
         var login = postJson("login", Map.of("email", email, "password", "Password123"), null);
+        assertEquals(403, login.getResponse().getStatus());
         assertEquals("EMAIL_NOT_VERIFIED", body(login).get("code").asText());
+        assertEquals(challenge, body(login).path("challengeId").asText());
+        mvc.perform(get("/api/v1/identity/me").session((MockHttpSession) login.getRequest().getSession()))
+            .andExpect(status().isUnauthorized());
+        var wrong = postJson("login", Map.of("email", email, "password", "WrongPassword123"), null);
+        assertEquals(401, wrong.getResponse().getStatus());
+        assertFalse(body(wrong).has("challengeId"));
         assertEquals(200, postJson("email-verification/confirm", Map.of("challengeId", challenge, "code", sentCode), null).getResponse().getStatus());
         login = postJson("login", Map.of("email", email, "password", "Password123", "rememberMe", true), null);
         assertEquals(200, login.getResponse().getStatus());
@@ -358,12 +365,14 @@ class IdentityIntegrationTests {
         assertThrows(RuntimeException.class, () -> identity.verify(challenge, sentCode));
     }
 
-    @Test void resendSupersedesOldChallengeAndCode() {
+    @Test void resendSupersedesOldChallengeAndCode() throws Exception {
         UUID old = register(); String oldCode = sentCode;
         assertThrows(RuntimeException.class, () -> identity.resend(old));
         jdbc.update("update movie_app.email_verifications set created_at=now()-interval '2 minutes'");
         UUID next = identity.resend(old);
         assertNotEquals(old, next);
+        var resumed = postJson("login", Map.of("email", email, "password", "Password123"), null);
+        assertEquals(next.toString(), body(resumed).path("challengeId").asText());
         assertThrows(RuntimeException.class, () -> identity.verify(old, oldCode));
         identity.verify(next, sentCode);
         assertEquals("ACTIVE", jdbc.queryForObject("select status from movie_app.users", String.class));
