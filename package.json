@@ -16,6 +16,7 @@
 		"lint:frontend": "npm run lint --workspace frontend",
 		"dev:frontend": "npm run dev --workspace frontend",
 		"dev:frontend:local": "npm run dev --workspace frontend -- --mode local-db",
+		"capture:gui": "node scripts/capture-gui.cjs",
 		"test:frontend": "npm run test --workspace frontend",
 		"test:load:seats": "node tests/test-data/run-g11-booking-load.mjs --k6",
 		"test:e2e:browser": "node tests/test-data/check-testcafe-browser.mjs",
@@ -24,5 +25,8 @@
 	},
 	"dependencies": {
 		"lucide-react": "^1.49.0"
+	},
+	"devDependencies": {
+		"chrome-remote-interface": "0.32.2"
 	}
 }
