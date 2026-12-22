@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -23,6 +23,10 @@ const option = name => {
 const caseId = option('--case');
 const group = option('--group');
 const showId = option('--show');
+const allureResults = option('--allure-results');
+if (args.includes('--allure-results') && (!allureResults || allureResults.startsWith('--'))) {
+  throw new Error('--allure-results requires an output directory.');
+}
 if ([caseId, group, showId].filter(Boolean).length > 1) throw new Error('Choose one of --case, --group or --show.');
 if (showId) {
   const item = cases.find(item => item.id === showId);
@@ -43,33 +47,50 @@ mkdirSync(out, { recursive: true });
 const commit = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim();
 const dirty = !!spawnSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' }).stdout.trim();
 const rows = [];
+const allureStatuses = { Pass: 'passed', Fail: 'failed', Blocked: 'broken', 'Not Run': 'skipped' };
+if (allureResults) mkdirSync(allureResults, { recursive: true });
 for (const item of selected) {
+  const start = Date.now();
   const test = mapping[item.id];
   if (!test) {
     rows.push({ id: item.id, group: item.group, status: 'Not Run', level: 'manual procedure',
       reason: 'Chưa có test tự động đối chiếu đủ bước và expected; dùng --show để chạy thủ công.', evidence: '' });
-    continue;
+  } else {
+    const report = join(out, `${item.id}-testcafe.json`);
+    const log = join(out, `${item.id}.log`);
+    const result = spawnSync(process.execPath, ['tests/test-data/run-page-recovery-e2e.mjs'], {
+      cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024,
+      env: { ...process.env, PAGE_TEST_SUITES: test.suite, PAGE_TEST_NAME: test.testName, PAGE_TEST_REPORT: report },
+    });
+    const output = `${result.stdout || ''}${result.stderr || ''}`;
+    writeFileSync(log, output, 'utf8');
+    process.stdout.write(output);
+    let matching;
+    try {
+      const json = JSON.parse(readFileSync(report, 'utf8'));
+      matching = json.fixtures.flatMap(fixture => fixture.tests).filter(entry => entry.name === test.testName);
+    } catch { matching = null; }
+    const status = matching?.length === 1
+      ? matching[0].skipped ? 'Blocked' : matching[0].errs.length ? 'Fail' : 'Pass'
+      : 'Blocked';
+    rows.push({ id: item.id, group: item.group, status, level: test.level,
+      reason: status === 'Blocked' ? 'TestCafe did not produce one completed matching test; inspect log.' : '',
+      evidence: matching?.length === 1 ? `${item.id}-testcafe.json; ${item.id}.log` : `${item.id}.log` });
   }
-  const report = join(out, `${item.id}-testcafe.json`);
-  const log = join(out, `${item.id}.log`);
-  const result = spawnSync(process.execPath, ['tests/test-data/run-page-recovery-e2e.mjs'], {
-    cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024,
-    env: { ...process.env, PAGE_TEST_SUITES: test.suite, PAGE_TEST_NAME: test.testName, PAGE_TEST_REPORT: report },
-  });
-  const output = `${result.stdout || ''}${result.stderr || ''}`;
-  writeFileSync(log, output, 'utf8');
-  process.stdout.write(output);
-  let matching;
-  try {
-    const json = JSON.parse(readFileSync(report, 'utf8'));
-    matching = json.fixtures.flatMap(fixture => fixture.tests).filter(entry => entry.name === test.testName);
-  } catch { matching = null; }
-  const status = matching?.length === 1
-    ? matching[0].skipped ? 'Blocked' : matching[0].errs.length ? 'Fail' : 'Pass'
-    : 'Blocked';
-  rows.push({ id: item.id, group: item.group, status, level: test.level,
-    reason: status === 'Blocked' ? 'TestCafe did not produce one completed matching test; inspect log.' : '',
-    evidence: matching?.length === 1 ? `${item.id}-testcafe.json; ${item.id}.log` : `${item.id}.log` });
+  if (allureResults) {
+    const row = rows.at(-1);
+    const uuid = randomUUID();
+    const fullName = `Lab01.${item.id}`;
+    const result = {
+      uuid, fullName, historyId: fullName, name: `${item.id} ${item.title}`,
+      status: allureStatuses[row.status], stage: 'finished',
+      statusDetails: { message: row.reason || row.status },
+      description: [`Lab01 status: ${row.status}`, `Verification level: ${row.level}`, `Evidence: ${out}`].join('\n'),
+      labels: [{ name: 'parentSuite', value: 'Lab01 black-box' }, { name: 'suite', value: item.sheet }],
+      start, stop: Date.now(),
+    };
+    writeFileSync(join(allureResults, `${uuid}-result.json`), JSON.stringify(result), 'utf8');
+  }
 }
 const csv = value => `"${String(value ?? '').replaceAll('"', '""')}"`;
 writeFileSync(join(out, 'results.csv'), ['ID,Group,Status,Level,Reason,Evidence',

@@ -1,6 +1,8 @@
 param(
     [ValidateSet('All', 'Unit', 'Browser', 'Pages', 'G1', 'Lab01')]
-    [string]$Only = 'All'
+    [string]$Only = 'All',
+    [switch]$Reports,
+    [switch]$Combined
 )
 
 $ErrorActionPreference = 'Stop'
@@ -8,7 +10,17 @@ $repo = (Resolve-Path (Join-Path $PSScriptRoot '../../../..')).Path
 $lab03 = Join-Path $repo 'docs/reports/Lab/Lab03-AutomationTest'
 $maven = Join-Path $repo 'backend/mvnw.cmd'
 $runId = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssfffZ')
-$evidence = Join-Path $repo "artifacts/lab04/evidence/$runId"
+$evidenceRoot = if ($Combined) { 'artifacts/test-reports' } else { 'artifacts/lab04/evidence' }
+$evidence = Join-Path $repo "$evidenceRoot/$runId"
+if ($Combined) {
+    $Only = 'All'
+    $Reports = $true
+}
+$allureResults = Join-Path $evidence 'allure-results'
+$allureReport = Join-Path $evidence 'allure-report'
+$pitReport = Join-Path $evidence 'pit-reports'
+$runUnit = $Only -in @('All', 'Unit')
+$runLab01 = $Only -in @('All', 'Lab01')
 New-Item -ItemType Directory -Path $evidence -Force | Out-Null
 
 $head = (& git -C $repo rev-parse HEAD).Trim()
@@ -45,14 +57,35 @@ function Invoke-LabPhase {
     return $phaseStart
 }
 
+function Invoke-BrowserPhase {
+    param([string]$Name, [string]$Script)
+    $previousReport = $env:LAB04_TESTCAFE_REPORT
+    try {
+        if ($Reports) { $env:LAB04_TESTCAFE_REPORT = Join-Path $evidence "$Name.json" }
+        Invoke-LabPhase $Name $repo 'node' @($Script)
+    } finally {
+        $env:LAB04_TESTCAFE_REPORT = $previousReport
+    }
+}
+
 $problem = $null
 try {
-    if ($Only -in @('All', 'Unit')) {
-        $unitStart = Invoke-LabPhase 'unit' $lab03 $maven @('-q', 'test')
+    if ($Combined) {
+        Invoke-LabPhase 'backend-tests' $repo 'node' @('scripts/test-backend.mjs', 'combined', $allureResults) | Out-Null
+        Invoke-LabPhase 'frontend-tests' $repo 'npm.cmd' @(
+            'run', 'test', '--workspace', 'frontend', '--', '--reporter=default', '--reporter=json',
+            "--outputFile=$(Join-Path $evidence 'frontend-tests.json')"
+        ) | Out-Null
+    }
+
+    if ($runUnit) {
+        $unitArguments = @('-q', 'test')
+        if ($Reports) { $unitArguments += @('-Ptest-reports', "-Dallure.results.directory=$allureResults") }
+        $unitStart = Invoke-LabPhase 'unit' $lab03 $maven $unitArguments
         $reportDir = Join-Path $repo 'artifacts/lab03-maven/surefire-reports'
-        $reports = @(Get-ChildItem -LiteralPath $reportDir -Filter 'TEST-*Lab03*Tests.xml')
-        if ($reports.Count -ne 6) { throw "Expected six Lab03 Surefire reports; found $($reports.Count)" }
-        $cases = foreach ($report in $reports) {
+        $surefireReports = @(Get-ChildItem -LiteralPath $reportDir -Filter 'TEST-*Lab03*Tests.xml')
+        if ($surefireReports.Count -ne 6) { throw "Expected six Lab03 Surefire reports; found $($surefireReports.Count)" }
+        $cases = foreach ($report in $surefireReports) {
             if ($report.LastWriteTimeUtc -lt $unitStart.AddSeconds(-2)) { throw "Stale Surefire report: $($report.Name)" }
             [xml]$xml = Get-Content -LiteralPath $report.FullName -Raw
             foreach ($case in $xml.testsuite.testcase) {
@@ -67,7 +100,7 @@ try {
     }
 
     if ($Only -in @('All', 'Browser')) {
-        Invoke-LabPhase 'browser-smoke' $repo 'node' @('tests/test-data/check-testcafe-browser.mjs') | Out-Null
+        Invoke-BrowserPhase 'browser-smoke' 'tests/test-data/check-testcafe-browser.mjs' | Out-Null
     }
 
     if ($Only -in @('All', 'Pages')) {
@@ -90,7 +123,7 @@ try {
 
     if ($Only -in @('All', 'G1')) {
         Invoke-LabPhase 'backend-package' (Join-Path $repo 'backend') $maven @('-q', '-DskipTests', 'package') | Out-Null
-        $g1Start = Invoke-LabPhase 'g1-real-backend' $repo 'node' @('tests/test-data/run-g1-settings-e2e.mjs')
+        $g1Start = Invoke-BrowserPhase 'g1-real-backend' 'tests/test-data/run-g1-settings-e2e.mjs'
         $screenshot = Join-Path $repo 'artifacts/g1-settings-e2e/admin-settings-real-backend.png'
         if (-not (Test-Path -LiteralPath $screenshot) -or (Get-Item -LiteralPath $screenshot).LastWriteTimeUtc -lt $g1Start.AddSeconds(-2)) {
             throw 'G1 passed without a fresh expected screenshot'
@@ -98,13 +131,55 @@ try {
         Copy-Item -LiteralPath $screenshot -Destination (Join-Path $evidence 'g1-real-backend.png')
     }
 
-    if ($Only -in @('All', 'Lab01')) {
-        Invoke-LabPhase 'lab01-system' $repo 'node' @('docs/reports/Lab/Lab04-PerformTestAndReport/lab01-system-tests/run-lab01.mjs') | Out-Null
+    if ($runLab01) {
+        $lab01Arguments = @('docs/reports/Lab/Lab04-PerformTestAndReport/lab01-system-tests/run-lab01.mjs')
+        if ($Reports) { $lab01Arguments += @('--allure-results', $allureResults) }
+        Invoke-LabPhase 'lab01-system' $repo 'node' $lab01Arguments | Out-Null
+    }
+
+    if ($Reports -and $runUnit) {
+        Invoke-LabPhase 'pit-mutation' $lab03 $maven @(
+            '-Pmutation-tests', "-Dlab.pit.report.directory=$pitReport", 'test-compile', 'pitest:mutationCoverage'
+        ) | Out-Null
     }
 } catch {
     $problem = $_.Exception.Message
     Write-Error $problem -ErrorAction Continue
 } finally {
+    if ($Reports) {
+        try {
+            $browserReports = [ordered]@{
+                'browser-smoke.json' = 'Lab04 Browser smoke'
+                'pages-testcafe.json' = 'Lab04 Pages (mock API)'
+                'g1-real-backend.json' = 'Lab04 G1 (isolated PostgreSQL)'
+            }
+            foreach ($file in $browserReports.Keys) {
+                $source = Join-Path $evidence $file
+                if (Test-Path -LiteralPath $source) {
+                    Invoke-LabPhase "export-$([IO.Path]::GetFileNameWithoutExtension($file))" $repo 'node' @(
+                        'tests/test-data/export-allure-results.mjs', 'testcafe', $source,
+                        $allureResults, $browserReports[$file]
+                    ) | Out-Null
+                }
+            }
+            $frontendReport = Join-Path $evidence 'frontend-tests.json'
+            if (Test-Path -LiteralPath $frontendReport) {
+                Invoke-LabPhase 'export-frontend' $repo 'node' @(
+                    'tests/test-data/export-allure-results.mjs', 'vitest', $frontendReport,
+                    $allureResults, 'Frontend Vitest'
+                ) | Out-Null
+            }
+            if (Test-Path -LiteralPath $allureResults) {
+                Invoke-LabPhase 'allure-report' $lab03 $maven @(
+                    '-Ptest-reports', "-Dallure.results.directory=$allureResults",
+                    "-Dlab.allure.report.directory=$allureReport", 'allure:report'
+                ) | Out-Null
+            }
+        } catch {
+            $problem = (@($problem, $_.Exception.Message) | Where-Object { $_ }) -join ' | '
+            Write-Error $_.Exception.Message -ErrorAction Continue
+        }
+    }
     $manifest = [ordered]@{
         runId = $runId
         startedUtc = $started.ToString('o')
@@ -112,6 +187,8 @@ try {
         gitCommit = $head
         worktreeDirty = $dirty
         selected = $Only
+        combined = [bool]$Combined
+        reportsRequested = [bool]$Reports
         phases = @($phases)
         error = $problem
         scope = 'Lab03 isolated unit tests; TestCafe browser smoke; selected mock-API pages; G1 settings with real Spring backend and isolated PostgreSQL; Lab01 per-case report. Unmapped Lab01 cases remain Not Run.'

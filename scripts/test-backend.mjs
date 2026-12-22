@@ -10,10 +10,13 @@ const modes = new Map([
   ['reports', ['-Ptest-reports', unitTests, 'clean', 'test', 'jacoco:report', 'allure:report']],
   ['mutation', ['-Pmutation-tests', `-Dthreads=${mutationThreads}`, 'test-compile', 'pitest:mutationCoverage']],
 ])
-const goals = modes.get(process.argv[2])
+const [, , mode, resultsDirectory] = process.argv
+const goals = mode === 'combined' && resultsDirectory
+  ? ['-Ptest-reports', unitTests, `-Dallure.results.directory=${resultsDirectory}`, 'clean', 'test']
+  : modes.get(mode)
 
-if (!goals || process.argv.length !== 3) {
-  console.error('Usage: node scripts/test-backend.mjs <unit|reports|mutation>')
+if (!goals || process.argv.length !== (mode === 'combined' ? 4 : 3)) {
+  console.error('Usage: node scripts/test-backend.mjs <unit|reports|mutation> or combined <allure-results>')
   process.exit(1)
 }
 

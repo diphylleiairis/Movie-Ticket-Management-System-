@@ -117,6 +117,22 @@ The generated Allure HTML is under `artifacts/backend-test-reports/allure/`.
 For database-backed coverage, select the relevant integration suites with
 `-Dtest` after preparing their isolated database as documented above and below.
 
+### Combined test report
+
+From the repository root on Windows, with JDK 21, Chrome, dependencies installed
+and the dedicated `movie-ticket-g1-tests` container running, use:
+
+```powershell
+npm.cmd run test:reports
+```
+
+The combined run includes the database-independent backend suites, frontend
+Vitest, Lab03 unit tests, and Lab04 Browser, Pages, G1 and Lab01. It writes
+one Allure report and the Lab03 PIT report to
+`artifacts/test-reports/<run-id>/`. Its `run.json` records phase exit codes.
+Lab01 cases without automation appear as skipped. Integration suites outside
+Lab04, load tests and live provider checks use their dedicated commands.
+
 ### Backend mutation testing
 
 Run PIT on its own from the repository root:

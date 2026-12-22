@@ -17,7 +17,8 @@ try {
   cafe = await createTestCafe({ hostname: '127.0.0.1' });
   const failures = await cafe.createRunner()
     .src(fileURLToPath(new URL('../e2e/browser-startup/connection.test.js', import.meta.url)))
-    .browsers(browser).reporter('spec')
+    .browsers(browser).reporter(process.env.LAB04_TESTCAFE_REPORT
+      ? [{ name: 'spec' }, { name: 'json', output: process.env.LAB04_TESTCAFE_REPORT }] : 'spec')
     .run({ disableNativeAutomation: true, browserInitTimeout: 30000 });
   failed = failures > 0;
 } catch (error) {

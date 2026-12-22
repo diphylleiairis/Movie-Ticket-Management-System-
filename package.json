@@ -20,6 +20,7 @@
 		"test:backend:reports": "node scripts/test-backend.mjs reports",
 		"test:backend:mutation": "node scripts/test-backend.mjs mutation",
 		"test:backend:quality": "npm run test:backend:reports && npm run test:backend:mutation",
+		"test:reports": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File docs/reports/Lab/Lab04-PerformTestAndReport/run-lab04.ps1 -Combined",
 		"capture:gui": "node scripts/capture-gui.cjs",
 		"test:frontend": "npm run test --workspace frontend",
 		"test:load:seats": "node tests/test-data/run-g11-booking-load.mjs --k6",

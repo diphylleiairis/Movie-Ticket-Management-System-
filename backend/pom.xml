@@ -162,6 +162,9 @@
 	<profiles>
 		<profile>
 			<id>test-reports</id>
+			<properties>
+				<allure.results.directory>${project.build.directory}/allure-results</allure.results.directory>
+			</properties>
 			<dependencies>
 				<dependency>
 					<groupId>io.qameta.allure</groupId>
@@ -177,7 +180,7 @@
 						<artifactId>maven-surefire-plugin</artifactId>
 						<configuration>
 							<systemPropertyVariables>
-								<allure.results.directory>${project.build.directory}/allure-results</allure.results.directory>
+								<allure.results.directory>${allure.results.directory}</allure.results.directory>
 							</systemPropertyVariables>
 						</configuration>
 					</plugin>
