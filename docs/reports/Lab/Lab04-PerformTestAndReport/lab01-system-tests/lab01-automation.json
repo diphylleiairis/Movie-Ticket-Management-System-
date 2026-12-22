@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "automated": {
+    "TC-3.3-05": {
+      "suite": "lab01-catalog",
+      "testName": "TC-3.3-05 search with no matching movie",
+      "level": "browser-ui-mock-api",
+      "claim": "Catalog starts with one synthetic movie; an unmatched search shows the empty result and no movie card."
+    }
+  }
+}
