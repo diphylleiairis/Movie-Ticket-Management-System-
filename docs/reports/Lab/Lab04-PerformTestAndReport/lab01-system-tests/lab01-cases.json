@@ -1,0 +1,997 @@
+{
+  "schemaVersion": 1,
+  "source": "Movie_Ticket_Lab01_Black_Box_Test_Cases.xls",
+  "sourceSha256": "1eb2af456dab930425a3f9c567a2bf1f49f677e3227670e7e332c7087250abfc",
+  "cases": [
+    {
+      "id": "TC-3.1-01",
+      "group": "3.1",
+      "sheet": "3.1 Tài khoản",
+      "title": "Đăng ký bằng email hợp lệ",
+      "steps": "1. Mở /register trên desktop và màn hình rộng 375 px; kiểm tra các trường và nút không bị che hoặc cắt.\n2. Nhập tên, email mới, mật khẩu hợp lệ và xác nhận điều khoản.\n3. Gửi form, kiểm tra màn hình xác minh và thử đăng nhập trước khi nhập mã.",
+      "expected": "Form hiển thị đầy đủ; tạo một Customer chờ xác minh và gửi mã tới đúng email; chưa đăng nhập bình thường được.",
+      "preconditions": "Khách chưa đăng nhập; new.customer@example.test chưa được sử dụng; email test hoạt động.",
+      "requirement": "SRS BM01; ID-01; GUI + API"
+    },
+    {
+      "id": "TC-3.1-02",
+      "group": "3.1",
+      "sheet": "3.1 Tài khoản",
+      "title": "Đăng ký bằng email đã tồn tại",
+      "steps": "1. Chuẩn bị một email đã thuộc tài khoản trong dữ liệu test.\n2. Mở /register, nhập email đó cùng các thông tin hợp lệ khác.\n3. Gửi form và tra cứu số tài khoản sử dụng email này.",
+      "expected": "Form báo lỗi phù hợp; không tạo Customer thứ hai.",
+      "preconditions": "Email test đã thuộc một tài khoản.",
+      "requirement": "SRS BM01; ID-01; GUI + API"
+    },
+    {
+      "id": "TC-3.1-03",
+      "group": "3.1",
+      "sheet": "3.1 Tài khoản",
+      "title": "Xác minh bằng mã đúng còn hạn",
+      "steps": "1. Đăng ký một Customer mới và lấy mã xác minh còn hạn từ dịch vụ email test.\n2. Nhập mã vào màn hình xác minh rồi xác nhận.\n3. Đăng nhập bằng tài khoản vừa xác minh.",
+      "expected": "Tài khoản được kích hoạt một lần và đăng nhập được.",
+      "preconditions": "Customer mới đang chờ xác minh; email test cung cấp mã sáu chữ số còn hạn.",
+      "requirement": "SRS BM02; ID-01; GUI + API"
+    },
+    {
+      "id": "TC-3.1-04",
+      "group": "3.1",
+      "sheet": "3.1 Tài khoản",
+      "title": "Nhập mã xác minh sai",
+      "steps": "1. Đăng ký một Customer mới và giữ tài khoản ở trạng thái chờ xác minh.\n2. Nhập một mã sáu chữ số khác mã hợp lệ rồi xác nhận.\n3. Thử đăng nhập bằng tài khoản đó.",
+      "expected": "Báo mã không hợp lệ; tài khoản vẫn chờ xác minh và không đăng nhập được.",
+      "preconditions": "Customer mới đang chờ xác minh; biết mã hợp lệ để chọn một mã khác.",
+      "requirement": "SRS BM02; ID-01; GUI + API"
+    },
+    {
+      "id": "TC-3.1-05",
+      "group": "3.1",
+      "sheet": "3.1 Tài khoản",
+      "title": "Nhập mã xác minh hết hạn",
+      "steps": "1. Đăng ký một Customer mới và lấy mã xác minh.\n2. Dùng đồng hồ test đưa thời điểm hiện tại qua hạn của mã.\n3. Nhập mã đã hết hạn, xác nhận và kiểm tra trạng thái tài khoản.",
+      "expected": "Mã bị từ chối; tài khoản không được kích hoạt.",
+      "preconditions": "Có mã xác minh và đồng hồ test điều khiển được.",
+      "requirement": "SRS BM02; ID-01; API"
+    },
+    {
+      "id": "TC-3.1-06",
+      "group": "3.1",
+      "sheet": "3.1 Tài khoản",
+      "title": "Gửi lại mã xác minh",
+      "steps": "1. Đăng ký một Customer mới và lưu mã xác minh đầu tiên.\n2. Chọn Gửi lại mã khi đã đủ thời gian cho phép; lấy mã mới từ dịch vụ email test.\n3. Thử xác minh bằng mã cũ, sau đó xác minh bằng mã mới.",
+      "expected": "Mã cũ không còn hiệu lực; mã mới còn hạn kích hoạt được tài khoản.",
+      "preconditions": "Customer đang chờ xác minh và đã qua thời gian chờ gửi lại.",
+      "requirement": "SRS BM02; ID-01; GUI + API"
+    },
+    {
+      "id": "TC-3.1-07",
+      "group": "3.1",
+      "sheet": "3.1 Tài khoản",
+      "title": "Đăng nhập bằng mật khẩu, tải lại và đăng xuất",
+      "steps": "1. Mở /login trên desktop và màn hình rộng 375 px; kiểm tra form không bị che hoặc cắt.\n2. Đăng nhập bằng Customer ACTIVE, sau đó tải lại trang.\n3. Chọn Đăng xuất rồi thử mở lại trang yêu cầu đăng nhập.",
+      "expected": "Form hiển thị đầy đủ; đăng nhập tạo phiên, tải lại vẫn đúng Customer; đăng xuất kết thúc phiên cũ.",
+      "preconditions": "Customer ACTIVE có mật khẩu hợp lệ.",
+      "requirement": "SRS BM03; ID-02; GUI + API"
+    },
+    {
+      "id": "TC-3.1-08",
+      "group": "3.1",
+      "sheet": "3.1 Tài khoản",
+      "title": "Đăng nhập bằng mật khẩu sai",
+      "steps": "1. Mở /login và nhập email của Customer ACTIVE.\n2. Nhập mật khẩu sai rồi gửi form.\n3. Kiểm tra thông báo và gọi API xem phiên hiện tại.",
+      "expected": "Hiển thị lỗi đăng nhập; không tạo phiên.",
+      "preconditions": "Customer ACTIVE có email và mật khẩu xác định.",
+      "requirement": "SRS BM03; ID-02; GUI + API"
+    },
+    {
+      "id": "TC-3.1-09",
+      "group": "3.1",
+      "sheet": "3.1 Tài khoản",
+      "title": "Đăng nhập Google với email đã xác minh",
+      "steps": "1. Cấu hình fixture Google trả danh tính hợp lệ với email_verified=true và email mới.\n2. Chọn đăng nhập Google và hoàn tất callback test.\n3. Đăng xuất, đăng nhập lại bằng cùng danh tính Google và đối chiếu Customer ID.",
+      "expected": "Tạo Customer ACTIVE không cần mã email; lần sau giữ cùng Customer ID, không tạo tài khoản thứ hai.",
+      "preconditions": "Fixture Google hợp lệ có email_verified=true và email mới.",
+      "requirement": "SRS BM03; ID-02; GUI + API/OIDC"
+    },
+    {
+      "id": "TC-3.1-10",
+      "group": "3.1",
+      "sheet": "3.1 Tài khoản",
+      "title": "Google trả email chưa xác minh",
+      "steps": "1. Cấu hình fixture Google trả email_verified=false.\n2. Chọn đăng nhập Google và hoàn tất callback test.\n3. Kiểm tra phiên đăng nhập và tra cứu tài khoản theo email vừa dùng.",
+      "expected": "Không kích hoạt Customer và không tạo phiên đăng nhập.",
+      "preconditions": "Fixture Google có email_verified=false.",
+      "requirement": "SRS BM03; ID-02; API/OIDC"
+    },
+    {
+      "id": "TC-3.1-11",
+      "group": "3.1",
+      "sheet": "3.1 Tài khoản",
+      "title": "Customer truy cập chức năng Admin",
+      "steps": "1. Đăng nhập bằng một tài khoản Customer ACTIVE.\n2. Mở trực tiếp đường dẫn trang Admin.\n3. Gọi một API Admin được bảo vệ bằng cùng phiên Customer và kiểm tra dữ liệu sau yêu cầu.",
+      "expected": "Giao diện không cấp chức năng Admin; server từ chối API và không đổi dữ liệu.",
+      "preconditions": "Customer ACTIVE đã đăng nhập.",
+      "requirement": "SRS BM03; ID-04; GUI + API"
+    },
+    {
+      "id": "TC-3.1-12",
+      "group": "3.1",
+      "sheet": "3.1 Tài khoản",
+      "title": "Đặt lại mật khẩu bằng token hợp lệ",
+      "steps": "1. Yêu cầu đặt lại mật khẩu cho Customer và lấy liên kết còn hạn từ dịch vụ email test.\n2. Mở liên kết, nhập và xác nhận mật khẩu mới hợp lệ rồi gửi form.\n3. Đăng nhập bằng mật khẩu mới, kiểm tra phiên cũ và thử dùng lại liên kết.",
+      "expected": "Mật khẩu mới hoạt động trên cùng Customer ID; phiên cũ mất hiệu lực; token dùng lại không đổi mật khẩu.",
+      "preconditions": "Customer ACTIVE có email hiện hành đã xác minh; email test cấp token còn hạn.",
+      "requirement": "SRS BM04; ID-03; GUI + API"
+    },
+    {
+      "id": "TC-3.1-13",
+      "group": "3.1",
+      "sheet": "3.1 Tài khoản",
+      "title": "Token đặt lại mật khẩu hết hạn",
+      "steps": "1. Yêu cầu đặt lại mật khẩu cho Customer đủ điều kiện và lấy token.\n2. Dùng đồng hồ test đưa thời điểm hiện tại qua hạn của token.\n3. Gửi mật khẩu mới bằng token đó rồi thử đăng nhập bằng mật khẩu mới.",
+      "expected": "Yêu cầu bị từ chối; mật khẩu và Customer ID không đổi.",
+      "preconditions": "Customer đủ điều kiện có token; điều khiển được đồng hồ test.",
+      "requirement": "SRS BM04; ID-03; API"
+    },
+    {
+      "id": "TC-3.1-14",
+      "group": "3.1",
+      "sheet": "3.1 Tài khoản",
+      "title": "Customer Google tạo mật khẩu đầu tiên",
+      "steps": "1. Chuẩn bị Customer Google và yêu cầu liên kết đặt lại mật khẩu.\n2. Mở liên kết và đặt mật khẩu đầu tiên hợp lệ.\n3. Đăng nhập lần lượt bằng mật khẩu mới và Google; đối chiếu Customer ID và vé đã có.",
+      "expected": "Hai cách đăng nhập trỏ về cùng Customer ID và giữ Booking/Ticket; không tạo Customer mới.",
+      "preconditions": "Customer ACTIVE tạo bằng Google, chưa có mật khẩu; email hiện hành đã xác minh.",
+      "requirement": "SRS BM04; ID-03; GUI + API"
+    },
+    {
+      "id": "TC-3.1-15",
+      "group": "3.1",
+      "sheet": "3.1 Tài khoản",
+      "title": "Admin và Staff không dùng Quên mật khẩu",
+      "steps": "1. Chuẩn bị email của một Admin ACTIVE và một Staff ACTIVE.\n2. Lần lượt gửi yêu cầu Quên mật khẩu cho từng email.\n3. Kiểm tra token, email khôi phục và trạng thái mật khẩu của hai tài khoản.",
+      "expected": "Không cấp token hoặc gửi email khôi phục cho hai vai trò; mật khẩu không đổi.",
+      "preconditions": "Có email của Admin ACTIVE và Staff ACTIVE.",
+      "requirement": "SRS BM04; ID-03; API"
+    },
+    {
+      "id": "TC-3.1-16",
+      "group": "3.1",
+      "sheet": "3.1 Tài khoản",
+      "title": "Admin tự đổi mật khẩu thành công",
+      "steps": "1. Đăng nhập Admin ở hai phiên độc lập và mở Đổi mật khẩu trong dashboard.\n2. Ở phiên thứ nhất, nhập mật khẩu hiện tại đúng, mật khẩu mới hợp lệ và xác nhận khớp; gửi form.\n3. Kiểm tra hai phiên; đăng xuất rồi thử đăng nhập bằng mật khẩu cũ và mới.",
+      "expected": "Phiên đang thao tác tiếp tục dùng được; phiên kia và mật khẩu cũ hết hiệu lực; mật khẩu mới đăng nhập được.",
+      "preconditions": "Admin đăng nhập ở hai phiên độc lập; biết mật khẩu hiện tại.",
+      "requirement": "SRS BM24; ID-24; GUI + API"
+    },
+    {
+      "id": "TC-3.1-17",
+      "group": "3.1",
+      "sheet": "3.1 Tài khoản",
+      "title": "Staff tự đổi mật khẩu thành công",
+      "steps": "1. Đăng nhập Staff ở hai phiên độc lập và mở Đổi mật khẩu trong dashboard.\n2. Ở phiên thứ nhất, nhập mật khẩu hiện tại đúng, mật khẩu mới hợp lệ và xác nhận khớp; gửi form.\n3. Kiểm tra hai phiên; đăng xuất rồi thử đăng nhập bằng mật khẩu cũ và mới.",
+      "expected": "Phiên đang thao tác tiếp tục dùng được; phiên kia và mật khẩu cũ hết hiệu lực; mật khẩu mới đăng nhập được.",
+      "preconditions": "Staff đăng nhập ở hai phiên độc lập; biết mật khẩu hiện tại.",
+      "requirement": "SRS BM24; ID-24; GUI + API"
+    },
+    {
+      "id": "TC-3.1-18",
+      "group": "3.1",
+      "sheet": "3.1 Tài khoản",
+      "title": "Sai mật khẩu hiện tại",
+      "steps": "1. Đăng nhập Admin hoặc Staff và mở Đổi mật khẩu.\n2. Nhập sai mật khẩu hiện tại, nhập mật khẩu mới hợp lệ và xác nhận khớp; gửi form.\n3. Kiểm tra thông báo, phiên hiện tại và thử đăng nhập bằng mật khẩu mới.",
+      "expected": "Báo lỗi; mật khẩu không đổi; phiên hiện tại vẫn hợp lệ.",
+      "preconditions": "Admin hoặc Staff đã đăng nhập.",
+      "requirement": "SRS BM24; ID-24; GUI + API"
+    },
+    {
+      "id": "TC-3.1-19",
+      "group": "3.1",
+      "sheet": "3.1 Tài khoản",
+      "title": "Xác nhận mật khẩu mới không khớp",
+      "steps": "1. Đăng nhập Admin hoặc Staff và mở Đổi mật khẩu.\n2. Nhập đúng mật khẩu hiện tại nhưng hai giá trị mật khẩu mới và xác nhận khác nhau.\n3. Gửi form; kiểm tra thông báo và thử đăng nhập bằng giá trị mật khẩu mới.",
+      "expected": "Form báo lỗi; mật khẩu không đổi.",
+      "preconditions": "Admin hoặc Staff đã đăng nhập.",
+      "requirement": "SRS BM24; ID-24; GUI + API"
+    },
+    {
+      "id": "TC-3.1-20",
+      "group": "3.1",
+      "sheet": "3.1 Tài khoản",
+      "title": "Admin tạo Staff hợp lệ",
+      "steps": "1. Mở /admin/users trên desktop và màn hình rộng 375 px; kiểm tra form tạo Staff hiển thị đầy đủ.\n2. Nhập email mới, thông tin bắt buộc và mật khẩu ban đầu hợp lệ; gửi form.\n3. Kiểm tra tài khoản trong Users, sau đó đăng nhập bằng tài khoản Staff vừa tạo.",
+      "expected": "Tài khoản có vai trò CINEMA_STAFF, trạng thái ACTIVE và đăng nhập được; form hiển thị đầy đủ.",
+      "preconditions": "Admin đã đăng nhập; email Staff mới chưa được sử dụng.",
+      "requirement": "SRS BM25; ID-25; GUI + API"
+    },
+    {
+      "id": "TC-3.1-21",
+      "group": "3.1",
+      "sheet": "3.1 Tài khoản",
+      "title": "Hai yêu cầu tạo Staff cùng email",
+      "steps": "1. Chuẩn bị một email mới và hai phiên Admin độc lập.\n2. Gửi yêu cầu tạo Staff cùng email gần đồng thời từ hai phiên.\n3. Tra cứu tài khoản theo email đó và kiểm tra kết quả của cả hai yêu cầu.",
+      "expected": "Chỉ một tài khoản được tạo; yêu cầu còn lại bị từ chối do trùng email.",
+      "preconditions": "Email mới chưa tồn tại; có hai phiên Admin độc lập.",
+      "requirement": "SRS BM25; ID-25; API"
+    },
+    {
+      "id": "TC-3.1-22",
+      "group": "3.1",
+      "sheet": "3.1 Tài khoản",
+      "title": "Tài khoản thiếu quyền tạo Staff",
+      "steps": "1. Đăng nhập bằng Customer hoặc Staff trong dữ liệu test.\n2. Dùng phiên đó gọi API tạo Staff với thông tin hợp lệ.\n3. Kiểm tra phản hồi và tra cứu xem tài khoản mới có được tạo hay không.",
+      "expected": "Server từ chối; không tạo tài khoản mới.",
+      "preconditions": "Customer hoặc Staff đã đăng nhập.",
+      "requirement": "SRS BM25; ID-25; API"
+    },
+    {
+      "id": "TC-02-01",
+      "group": "3.2",
+      "sheet": "3.2 Hồ sơ",
+      "title": "Hiển thị hồ sơ Customer",
+      "steps": "1. Mở /account.\n2. Xem phần hồ sơ trên desktop.\n3. Chuyển trình duyệt sang chiều rộng 375 px và xem lại phần hồ sơ.",
+      "expected": " Tên, số điện thoại và email hiển thị rõ; form không bị che hoặc cắt; email không thể sửa trong form tên/số điện thoại.",
+      "preconditions": "Customer ACTIVE đã đăng nhập.",
+      "requirement": "SRS 3.2: BM05; GUI-I04; GUI/API"
+    },
+    {
+      "id": "TC-02-02",
+      "group": "3.2",
+      "sheet": "3.2 Hồ sơ",
+      "title": "Cập nhật tên và số điện thoại hợp lệ",
+      "steps": "1. Mở /account và chọn sửa hồ sơ.\n2. Nhập tên và số điện thoại hợp lệ.\n3. Chọn Lưu.\n4. Tải lại trang hồ sơ.",
+      "expected": "Tên và số điện thoại mới được lưu trên cùng Customer ID; email, vai trò và Booking/Ticket không đổi.",
+      "preconditions": "Customer ACTIVE đã đăng nhập.",
+      "requirement": "SRS 3.2: BM05; API"
+    },
+    {
+      "id": "TC-02-03",
+      "group": "3.2",
+      "sheet": "3.2 Hồ sơ",
+      "title": "Tên để trống",
+      "steps": "1. Mở form sửa hồ sơ.\n2. Xóa nội dung ô tên.\n3. Chọn Lưu.",
+      "expected": "Form báo lỗi; tên đã lưu trước đó không đổi.",
+      "preconditions": "Customer ACTIVE đã đăng nhập.",
+      "requirement": "SRS 3.2: BM05; GUI/API"
+    },
+    {
+      "id": "TC-02-04",
+      "group": "3.2",
+      "sheet": "3.2 Hồ sơ",
+      "title": "Customer sửa hồ sơ của người khác",
+      "steps": "1. Gửi yêu cầu cập nhật hồ sơ bằng phiên của A, kèm ID của B trong dữ liệu yêu cầu.\n2. Gọi API đọc hồ sơ của B bằng tài khoản test có quyền kiểm tra.",
+      "expected": "Yêu cầu không cập nhật B; hồ sơ B giữ nguyên.",
+      "preconditions": "Có Customer A và B; A đã đăng nhập",
+      "requirement": "SRS 3.2: BM05; GUI/API"
+    },
+    {
+      "id": "TC-02-05",
+      "group": "3.2",
+      "sheet": "3.2 Hồ sơ",
+      "title": "Admin/Staff tự sửa hồ sơ Customer",
+      "steps": "1. Đăng nhập Admin và mở trực tiếp /account.\n2. Gửi yêu cầu cập nhật tên/số điện thoại bằng phiên Admin.\n3. Lặp lại hai thao tác trên bằng phiên Staff.",
+      "expected": "Cả hai vai trò không thấy form sửa hồ sơ Customer; server từ chối cập nhật và không đổi dữ liệu.",
+      "preconditions": " Có tài khoản Admin và Staff.",
+      "requirement": "SRS 3.2: BM05; GUI/API"
+    },
+    {
+      "id": "TC-02-06",
+      "group": "3.2",
+      "sheet": "3.2 Hồ sơ",
+      "title": "Yêu cầu đổi sang email mới",
+      "steps": "1. Mở chức năng đổi email trên /account.\n2. Nhập email mới và chọn gửi yêu cầu.\n3. Mở lại thông tin tài khoản trước khi nhập mã xác minh.",
+      "expected": "Mã được gửi đến email mới; email cũ vẫn là email hiện hành cho đến khi xác minh thành công.",
+      "preconditions": "Customer ACTIVE đã đăng nhập; email mới chưa được dùng.",
+      "requirement": "SRS 3.2: BM06; GUI/API"
+    },
+    {
+      "id": "TC-02-07",
+      "group": "3.2",
+      "sheet": "3.2 Hồ sơ",
+      "title": "Xác minh email mới bằng mã đúng",
+      "steps": "1. Mở bước xác minh email mới.\n2. Nhập mã đúng và chọn Xác nhận.\n3. Tải lại /account.\n4. Mở lại Booking/Ticket hiện có của Customer.",
+      "expected": "Email mới trở thành email hiện hành; Customer ID, Booking/Ticket và liên kết Google nếu có vẫn được giữ.",
+      "preconditions": "Customer đã yêu cầu đổi email; có mã còn hạn.",
+      "requirement": "SRS 3.2: BM06; GUI/API"
+    },
+    {
+      "id": "TC-02-08",
+      "group": "3.2",
+      "sheet": "3.2 Hồ sơ",
+      "title": "Nhập mã đổi email sai",
+      "steps": "1. Mở bước xác minh email mới.\n2. Nhập mã khác mã hợp lệ.\n3. Chọn Xác nhận.",
+      "expected": "Mã bị từ chối; email cũ vẫn là email hiện hành.",
+      "preconditions": "Customer đã yêu cầu đổi email; có mã còn hạn.",
+      "requirement": "SRS 3.2: BM06; GUI/API"
+    },
+    {
+      "id": "TC-02-09",
+      "group": "3.2",
+      "sheet": "3.2 Hồ sơ",
+      "title": "Nhập mã đổi email hết hạn",
+      "steps": "1. Mở bước xác minh email mới.\n2. Nhập mã đã hết hạn.\n3. Chọn Xác nhận.",
+      "expected": "Mã bị từ chối; email cũ không thay đổi.",
+      "preconditions": "Có mã đổi email đã hết hạn theo đồng hồ test.",
+      "requirement": "SRS 3.2: BM06; GUI/API"
+    },
+    {
+      "id": "TC-02-10",
+      "group": "3.2",
+      "sheet": "3.2 Hồ sơ",
+      "title": "Yêu cầu email đã được sử dụng",
+      "steps": "1. Mở chức năng đổi email.\n2. Nhập email đã được sử dụng.\n3. Chọn gửi yêu cầu.",
+      "expected": "Yêu cầu bị từ chối; không thay email hiện hành.",
+      "preconditions": "Email đích đã thuộc tài khoản khác.",
+      "requirement": "SRS 3.2: BM06; GUI/API"
+    },
+    {
+      "id": "TC-02-11",
+      "group": "3.2",
+      "sheet": "3.2 Hồ sơ",
+      "title": "Gửi lại mã đổi email",
+      "steps": "1. Chọn Gửi lại mã.\n2. Nhập mã cũ và chọn Xác nhận.\n3. Nhập mã mới và chọn Xác nhận.",
+      "expected": "Mã cũ bị từ chối; mã mới còn hạn xác minh được email mới.",
+      "preconditions": "Customer đã yêu cầu đổi email và đã đủ thời gian gửi lại mã.",
+      "requirement": "SRS 3.2: BM06; GUI/API"
+    },
+    {
+      "id": "TC-3.3-01",
+      "group": "3.3",
+      "sheet": "3.3 Phim",
+      "title": "Tạo phim hợp lệ",
+      "steps": "1. Mở /admin/movies và chọn thêm phim.\n2. Nhập các trường bắt buộc, thời lượng hợp lệ và lưu.\n3. Mở lại phim vừa tạo.",
+      "expected": "Phim được lưu đúng dữ liệu, hiển thị trong danh sách quản trị và catalog ACTIVE.",
+      "preconditions": "Admin đã đăng nhập; mã phim mới chưa tồn tại.",
+      "requirement": "SRS BM07; GUI + API"
+    },
+    {
+      "id": "TC-3.3-02",
+      "group": "3.3",
+      "sheet": "3.3 Phim",
+      "title": "Từ chối thời lượng phim không hợp lệ",
+      "steps": "1. Mở form thêm phim.\n2. Nhập thời lượng 0 cùng các trường khác hợp lệ.\n3. Chọn lưu và tra cứu danh sách phim.",
+      "expected": "Báo lỗi thời lượng; không tạo phim.",
+      "preconditions": "Admin đã đăng nhập.",
+      "requirement": "SRS BM07; GUI + API"
+    },
+    {
+      "id": "TC-3.3-03",
+      "group": "3.3",
+      "sheet": "3.3 Phim",
+      "title": "Từ chối archive phim còn suất tương lai",
+      "steps": "1. Mở phim trong /admin/movies.\n2. Chọn archive.\n3. Tra cứu lại phim và Showtime.",
+      "expected": "Archive bị từ chối; phim và Showtime còn nguyên.",
+      "preconditions": "Phim ACTIVE đã có Showtime tương lai.",
+      "requirement": "SRS BM07; GUI + API"
+    },
+    {
+      "id": "TC-3.3-04",
+      "group": "3.3",
+      "sheet": "3.3 Phim",
+      "title": "Tìm và mở phim ACTIVE",
+      "steps": "1. Mở /movie-list trên desktop và chiều rộng 375 px.\n2. Nhập từ khóa của phim ACTIVE và áp dụng tìm kiếm.\n3. Mở trang chi tiết của phim tìm được.",
+      "expected": "Bố cục không cắt nội dung; kết quả và chi tiết đúng phim; phim ARCHIVED không hiện như ACTIVE.",
+      "preconditions": "Có phim ACTIVE và ARCHIVED trong dữ liệu test.",
+      "requirement": "SRS BM08; GUI"
+    },
+    {
+      "id": "TC-3.3-05",
+      "group": "3.3",
+      "sheet": "3.3 Phim",
+      "title": "Tìm phim không có kết quả",
+      "steps": "1. Mở /movie-list.\n2. Nhập từ khóa không khớp phim nào.\n3. Chọn tìm kiếm.",
+      "expected": "Hiển thị trạng thái không có kết quả rõ ràng; không hiện phim sai.",
+      "preconditions": "Catalog có dữ liệu.",
+      "requirement": "SRS BM08; GUI"
+    },
+    {
+      "id": "TC-3.3-06",
+      "group": "3.3",
+      "sheet": "3.3 Phim",
+      "title": "Mở chi tiết phim không tồn tại",
+      "steps": "1. Mở trực tiếp URL chi tiết với ID không tồn tại.\n2. Quan sát thông báo và thao tác phục hồi.",
+      "expected": "Hiển thị lỗi/không tìm thấy phù hợp; có đường quay về catalog.",
+      "preconditions": "ID phim test không tồn tại.",
+      "requirement": "SRS BM08; GUI + API"
+    },
+    {
+      "id": "TC-3.4-01",
+      "group": "3.4",
+      "sheet": "3.4 Rạp và ghế",
+      "title": "Lưu cấu hình địa điểm và phòng hợp lệ",
+      "steps": "1. Mở /admin/venues.\n2. Chọn Location, Cinema và Hall; nhập thông số hợp lệ.\n3. Lưu rồi tải lại danh sách.",
+      "expected": "Quan hệ Location–Cinema–Hall và thông số mới được lưu đúng; form hiển thị đủ ở desktop/mobile.",
+      "preconditions": "Admin đã đăng nhập; dữ liệu Location/Cinema test sẵn có.",
+      "requirement": "SRS BM09; GUI + API"
+    },
+    {
+      "id": "TC-3.4-02",
+      "group": "3.4",
+      "sheet": "3.4 Rạp và ghế",
+      "title": "Từ chối phút check-in âm",
+      "steps": "1. Mở cấu hình Cinema.\n2. Nhập phút mở check-in = -1.\n3. Chọn lưu và đọc lại cấu hình.",
+      "expected": "Báo lỗi; cấu hình cũ không đổi.",
+      "preconditions": "Admin đã đăng nhập; Cinema có cấu hình hợp lệ.",
+      "requirement": "SRS BM09; GUI + API"
+    },
+    {
+      "id": "TC-3.4-03",
+      "group": "3.4",
+      "sheet": "3.4 Rạp và ghế",
+      "title": "Gán layout cho Hall chưa dùng",
+      "steps": "1. Mở Hall trong /admin/venues.\n2. Chọn mẫu layout và lưu.\n3. Mở lại sơ đồ ghế của Hall.",
+      "expected": "Layout được gán đúng số hàng, ghế và nhãn.",
+      "preconditions": "Hall chưa từng có Showtime; có mẫu layout hợp lệ.",
+      "requirement": "SRS BM10; GUI + API"
+    },
+    {
+      "id": "TC-3.4-04",
+      "group": "3.4",
+      "sheet": "3.4 Rạp và ghế",
+      "title": "Từ chối đổi layout Hall đã dùng",
+      "steps": "1. Mở Hall đã dùng.\n2. Chọn layout khác và lưu.\n3. Mở lại Hall và vé lịch sử.",
+      "expected": "Server từ chối; layout và thông tin ghế trên vé cũ giữ nguyên.",
+      "preconditions": "Hall đã từng có Showtime và có vé lịch sử.",
+      "requirement": "SRS BM10; GUI + API"
+    },
+    {
+      "id": "TC-3.5-01",
+      "group": "3.5",
+      "sheet": "3.5 Suất chiếu",
+      "title": "Tạo Showtime hợp lệ",
+      "steps": "1. Mở /admin/showtimes trên desktop và chiều rộng 375 px.\n2. Chọn phim, Hall, ngày giờ hợp lệ.\n3. Lưu và mở lại danh sách.",
+      "expected": "Form không bị cắt; Showtime mới xuất hiện đúng phim, Hall và giờ.",
+      "preconditions": "Admin; phim ACTIVE, Hall hợp lệ và khoảng giờ trống.",
+      "requirement": "SRS BM11; GUI + API"
+    },
+    {
+      "id": "TC-3.5-02",
+      "group": "3.5",
+      "sheet": "3.5 Suất chiếu",
+      "title": "Từ chối Showtime trước khoảng đệm",
+      "steps": "1. Mở form tạo Showtime cùng Hall.\n2. Nhập giờ bắt đầu 21:14.\n3. Chọn lưu.",
+      "expected": "Yêu cầu bị từ chối vì chồng lịch; không tạo Showtime.",
+      "preconditions": "Phim dài 120 phút; suất trước bắt đầu 19:00; buffer chốt 15 phút.",
+      "requirement": "SRS BM11; GUI + API"
+    },
+    {
+      "id": "TC-3.5-03",
+      "group": "3.5",
+      "sheet": "3.5 Suất chiếu",
+      "title": "Chấp nhận Showtime đúng biên khoảng đệm",
+      "steps": "1. Mở form tạo Showtime cùng Hall.\n2. Nhập giờ bắt đầu 21:15.\n3. Chọn lưu.",
+      "expected": "Showtime được tạo nếu các ràng buộc khác hợp lệ.",
+      "preconditions": "Phim dài 120 phút; suất trước 19:00; buffer chốt 15 phút.",
+      "requirement": "SRS BM11; GUI + API"
+    },
+    {
+      "id": "TC-3.5-04",
+      "group": "3.5",
+      "sheet": "3.5 Suất chiếu",
+      "title": "Hai Hall chiếu cùng giờ",
+      "steps": "1. Tạo suất 19:00 ở Hall A.\n2. Tạo suất 19:00 ở Hall B.\n3. Mở danh sách của hai Hall.",
+      "expected": "Cả hai suất được chấp nhận và gắn đúng Hall.",
+      "preconditions": "Có hai Hall hợp lệ riêng biệt.",
+      "requirement": "SRS BM11; API"
+    },
+    {
+      "id": "TC-3.5-05",
+      "group": "3.5",
+      "sheet": "3.5 Suất chiếu",
+      "title": "Từ chối xóa suất có Booking confirmed",
+      "steps": "1. Mở Showtime trong trang Admin.\n2. Chọn xóa và xác nhận.\n3. Đọc lại Showtime và Ticket liên quan.",
+      "expected": "Xóa bị từ chối; Showtime và Ticket còn nguyên.",
+      "preconditions": "Showtime có ít nhất một Booking CONFIRMED.",
+      "requirement": "SRS BM11; GUI + API"
+    },
+    {
+      "id": "TC-3.6-01",
+      "group": "3.6",
+      "sheet": "3.6 Chọn và giữ ghế",
+      "title": "Lọc suất theo Location và Cinema",
+      "steps": "1. Mở chi tiết phim.\n2. Chọn Location A rồi Cinema A.\n3. Đổi sang Location B và xem danh sách suất.",
+      "expected": "Chỉ hiện Cinema/Showtime thuộc Location đang chọn và đúng phim.",
+      "preconditions": "Phim có suất ở hai Location/Cinema.",
+      "requirement": "SRS BM12; GUI + API"
+    },
+    {
+      "id": "TC-3.6-02",
+      "group": "3.6",
+      "sheet": "3.6 Chọn và giữ ghế",
+      "title": "Suất toàn BOOKED hiển thị Sold Out",
+      "steps": "1. Mở danh sách Showtime của phim.\n2. Xem trạng thái suất A.",
+      "expected": "Suất bị vô hiệu và ghi Sold Out.",
+      "preconditions": "Suất A có toàn bộ ghế BOOKED.",
+      "requirement": "SRS BM12; GUI + API"
+    },
+    {
+      "id": "TC-3.6-03",
+      "group": "3.6",
+      "sheet": "3.6 Chọn và giữ ghế",
+      "title": "Suất toàn HELD chưa Sold Out",
+      "steps": "1. Mở danh sách Showtime của phim.\n2. Xem trạng thái suất B.",
+      "expected": "Suất không ghi Sold Out chỉ vì ghế tạm giữ.",
+      "preconditions": "Suất B có toàn bộ ghế HELD nhưng chưa ghế nào BOOKED.",
+      "requirement": "SRS BM12; GUI + API"
+    },
+    {
+      "id": "TC-3.6-04",
+      "group": "3.6",
+      "sheet": "3.6 Chọn và giữ ghế",
+      "title": "Hiển thị đúng sơ đồ và trạng thái ghế",
+      "steps": "1. Mở /seat-selection trên desktop và chiều rộng 375 px.\n2. Xem hàng, nhãn và trạng thái ghế.\n3. Thử chọn ghế HELD và BOOKED.",
+      "expected": "Sơ đồ đúng Hall, không bị cắt; chỉ ghế AVAILABLE chọn được.",
+      "preconditions": "Showtime có ghế AVAILABLE, HELD bởi người khác và BOOKED.",
+      "requirement": "SRS BM13; GUI + API"
+    },
+    {
+      "id": "TC-3.6-05",
+      "group": "3.6",
+      "sheet": "3.6 Chọn và giữ ghế",
+      "title": "Giới hạn chọn ghế và bỏ chọn",
+      "steps": "1. Chọn 10 ghế AVAILABLE.\n2. Thử chọn ghế thứ 11.\n3. Bỏ chọn một ghế.",
+      "expected": "Không thêm được ghế thứ 11; vẫn bỏ chọn ghế đã chọn được.",
+      "preconditions": "max_seats của Booking mới là 10; có ít nhất 11 ghế AVAILABLE.",
+      "requirement": "SRS BM13; GUI + API"
+    },
+    {
+      "id": "TC-3.6-06",
+      "group": "3.6",
+      "sheet": "3.6 Chọn và giữ ghế",
+      "title": "Hai Customer cùng giữ một ghế",
+      "steps": "1. Mở cùng suất ở hai phiên.\n2. Gửi giữ E5 gần đồng thời.\n3. Đọc kết quả hai yêu cầu và trạng thái E5.",
+      "expected": "Chỉ một Booking giữ E5; phiên kia bị từ chối.",
+      "preconditions": "E5 AVAILABLE; hai Customer đã xác minh.",
+      "requirement": "SRS BM14; API"
+    },
+    {
+      "id": "TC-3.6-07",
+      "group": "3.6",
+      "sheet": "3.6 Chọn và giữ ghế",
+      "title": "Một ghế xung đột làm hủy toàn bộ hold",
+      "steps": "1. Đăng nhập Customer B.\n2. Gửi yêu cầu giữ E5 và E6.\n3. Đọc trạng thái cả hai ghế.",
+      "expected": "Yêu cầu B bị từ chối; E6 không bị giữ một phần.",
+      "preconditions": "E5 HELD bởi A; E6 AVAILABLE.",
+      "requirement": "SRS BM14; API"
+    },
+    {
+      "id": "TC-3.6-08",
+      "group": "3.6",
+      "sheet": "3.6 Chọn và giữ ghế",
+      "title": "Hold hết hạn khi browser đóng",
+      "steps": "1. Tạo hold rồi đóng browser.\n2. Đưa đồng hồ test tới thời điểm hết hạn.\n3. Đọc Booking và trạng thái ghế.",
+      "expected": "Hold hết hạn theo giờ server; ghế trở lại AVAILABLE; browser đóng không kéo dài hạn.",
+      "preconditions": "Booking HELD có hạn do server chốt; đồng hồ test điều khiển được.",
+      "requirement": "SRS BM14; API"
+    },
+    {
+      "id": "TC-3.7-01",
+      "group": "3.7",
+      "sheet": "3.7 Thanh toán",
+      "title": "Checkout hiển thị giá và Booking đã giữ",
+      "steps": "1. Mở /ticket-checkout trên desktop và chiều rộng 375 px.\n2. Xem ghế, giá và phương thức thanh toán.\n3. Tải lại trang checkout.",
+      "expected": "Cùng Booking/ghế/giá do server cung cấp được khôi phục; nội dung không bị cắt.",
+      "preconditions": "Customer sở hữu Booking HELD còn hạn.",
+      "requirement": "SRS BM15; GUI + API"
+    },
+    {
+      "id": "TC-3.7-02",
+      "group": "3.7",
+      "sheet": "3.7 Thanh toán",
+      "title": "Pay lặp không tạo hai Attempt active",
+      "steps": "1. Gửi Pay hai lần với cùng khóa thao tác.\n2. Đọc Payment Attempt và yêu cầu provider.",
+      "expected": "Chỉ một Attempt active và một thao tác provider cho cùng yêu cầu.",
+      "preconditions": "Booking HELD còn hạn; provider test sẵn sàng.",
+      "requirement": "SRS BM15; API"
+    },
+    {
+      "id": "TC-3.7-03",
+      "group": "3.7",
+      "sheet": "3.7 Thanh toán",
+      "title": "FAILED rồi retry trước hạn hold",
+      "steps": "1. Mở checkout sau kết quả FAILED.\n2. Chọn thử lại thanh toán.\n3. Đọc Attempt mới và Booking.",
+      "expected": "Retry tạo Attempt mới cùng Booking; ghế và hạn hold gốc không đổi.",
+      "preconditions": "Attempt đầu FAILED; hold còn hạn.",
+      "requirement": "SRS BM15; GUI + API"
+    },
+    {
+      "id": "TC-3.7-04",
+      "group": "3.7",
+      "sheet": "3.7 Thanh toán",
+      "title": "Retry khi hold đã hết hạn",
+      "steps": "1. Mở checkout của Booking cũ.\n2. Chọn thử lại thanh toán.\n3. Đọc Booking và Attempt.",
+      "expected": "Yêu cầu bị từ chối; không tạo Attempt active mới.",
+      "preconditions": "Attempt FAILED và hạn hold đã qua.",
+      "requirement": "SRS BM15; GUI + API"
+    },
+    {
+      "id": "TC-3.7-05",
+      "group": "3.7",
+      "sheet": "3.7 Thanh toán",
+      "title": "Callback thiếu xác thực",
+      "steps": "1. Gửi callback thiếu xác thực bằng provider fixture.\n2. Đọc Booking, ghế và Ticket.",
+      "expected": "Không xác nhận Booking, không tạo Ticket và không ghi nhận tiền hợp lệ.",
+      "preconditions": "Booking HELD; Attempt có quote đã chốt.",
+      "requirement": "SRS BM16; API"
+    },
+    {
+      "id": "TC-3.7-06",
+      "group": "3.7",
+      "sheet": "3.7 Thanh toán",
+      "title": "Callback sai số tiền",
+      "steps": "1. Gửi callback đã xác thực nhưng amount khác quote đã chốt.\n2. Đọc Booking, ghế và Ticket.",
+      "expected": "Không xác nhận Booking, không tạo Ticket hoặc ghi nhận khoản tiền sai.",
+      "preconditions": "Booking HELD; Attempt có quote đã chốt.",
+      "requirement": "SRS BM16; API"
+    },
+    {
+      "id": "TC-3.7-07",
+      "group": "3.7",
+      "sheet": "3.7 Thanh toán",
+      "title": "SUCCESS hợp lệ và callback lặp",
+      "steps": "1. Gửi SUCCESS hợp lệ.\n2. Gửi lại cùng kết quả.\n3. Đọc Booking, collection và Ticket.",
+      "expected": "Booking CONFIRMED, ghế BOOKED; đúng một collection và một Ticket/QR.",
+      "preconditions": "Provider fixture trả SUCCESS xác thực; Booking còn quyền ghế.",
+      "requirement": "SRS BM16; API"
+    },
+    {
+      "id": "TC-3.7-08",
+      "group": "3.7",
+      "sheet": "3.7 Thanh toán",
+      "title": "SUCCESS muộn khi ghế đã bán cho người khác",
+      "steps": "1. Gửi SUCCESS muộn cho Attempt cũ.\n2. Đọc hai Booking, ghế và Ticket.",
+      "expected": "Không chiếm ghế hoặc cấp Ticket cho Booking cũ; ghi nhận xử lý đảo giao dịch.",
+      "preconditions": "Hold cũ hết hạn; một ghế đã BOOKED bởi Booking khác.",
+      "requirement": "SRS BM16; API"
+    },
+    {
+      "id": "TC-3.7-09",
+      "group": "3.7",
+      "sheet": "3.7 Thanh toán",
+      "title": "Reversal chưa hoàn tất",
+      "steps": "1. Mở trạng thái Booking/Attempt cần đối soát.\n2. Truy vấn trạng thái reversal qua API.",
+      "expected": "Hiển thị đang xử lý/không chắc chắn; không báo đã hoàn tiền khi chưa có bằng chứng.",
+      "preconditions": "SUCCESS muộn cần reversal; provider chưa xác nhận trả tiền.",
+      "requirement": "SRS BM16; GUI + API"
+    },
+    {
+      "id": "TC-3.8-01",
+      "group": "3.8",
+      "sheet": "3.8 Vé và lịch sử",
+      "title": "Lấy lại vé sau đăng nhập",
+      "steps": "1. Đăng xuất và đóng browser.\n2. Đăng nhập lại bằng cùng Customer.\n3. Mở /account và vé sắp tới.",
+      "expected": "Lấy lại đúng Ticket/QR, phim, suất và ghế; QR hiển thị đủ trên mobile.",
+      "preconditions": "Customer có Booking CONFIRMED và Ticket/QR.",
+      "requirement": "SRS BM17; GUI + API"
+    },
+    {
+      "id": "TC-3.8-02",
+      "group": "3.8",
+      "sheet": "3.8 Vé và lịch sử",
+      "title": "Khách khác không đọc được Ticket",
+      "steps": "1. Dùng phiên B mở đường dẫn Ticket của A.\n2. Dùng phiên B gọi API chi tiết Ticket A.",
+      "expected": "Server từ chối và không lộ QR hoặc giao dịch của A.",
+      "preconditions": "Ticket thuộc Customer A; Customer B đã đăng nhập.",
+      "requirement": "SRS BM17; GUI + API"
+    },
+    {
+      "id": "TC-3.8-03",
+      "group": "3.8",
+      "sheet": "3.8 Vé và lịch sử",
+      "title": "Vé cũ vẫn chỉ phim đã archive",
+      "steps": "1. Admin archive phim sau khi không còn Showtime tương lai.\n2. Customer mở lại vé/lịch sử.",
+      "expected": "Vé cũ giữ tên phim và thông tin mua; archive không xóa Ticket.",
+      "preconditions": "Customer có Ticket confirmed của phim có thể archive hợp lệ.",
+      "requirement": "SRS BM17; GUI + API"
+    },
+    {
+      "id": "TC-3.8-04",
+      "group": "3.8",
+      "sheet": "3.8 Vé và lịch sử",
+      "title": "Ticket hiện đúng ranh giới lịch sử 30 x 24 giờ",
+      "steps": "1. Đặt giờ server đúng Showtime.start + 30 x 24 giờ.\n2. Mở lịch sử của Customer.",
+      "expected": "Ticket vẫn hiện tại ranh giới bao gồm.",
+      "preconditions": "Ticket đã qua cửa sổ check-in; điều khiển được giờ server.",
+      "requirement": "SRS BM17; API"
+    },
+    {
+      "id": "TC-3.8-05",
+      "group": "3.8",
+      "sheet": "3.8 Vé và lịch sử",
+      "title": "Ticket qua ranh giới lịch sử",
+      "steps": "1. Đặt giờ server sau Showtime.start + 30 x 24 giờ một đơn vị nhỏ.\n2. Mở lịch sử và tra cứu dữ liệu giao dịch gốc.",
+      "expected": "Ticket không hiện trong lịch sử gần đây; giao dịch gốc không bị xóa.",
+      "preconditions": "Ticket đã qua cửa sổ check-in; điều khiển được giờ server.",
+      "requirement": "SRS BM17; API"
+    },
+    {
+      "id": "TC-3.9-01",
+      "group": "3.9",
+      "sheet": "3.9 Check-in",
+      "title": "Quét QR chỉ để xem trước",
+      "steps": "1. Mở /staff/checkin trên desktop và chiều rộng 375 px.\n2. Quét hoặc nhập QR.\n3. Xem thông tin mà chưa chọn xác nhận vào.",
+      "expected": "Hiện đúng Ticket, suất và 5 lượt; quét chưa tiêu lượt; form không bị cắt.",
+      "preconditions": "Staff thuộc Cinema; Ticket 5 ghế còn 5 lượt trong cửa sổ check-in.",
+      "requirement": "SRS BM18; GUI + API"
+    },
+    {
+      "id": "TC-3.9-02",
+      "group": "3.9",
+      "sheet": "3.9 Check-in",
+      "title": "Nhận nhóm 3 rồi nhóm 2",
+      "steps": "1. Quét QR và xác nhận 3 người.\n2. Quét lại cùng QR và xác nhận 2 người.\n3. Mở trạng thái Ticket.",
+      "expected": "Sau lần đầu còn 2; sau lần hai đủ 5 và USED; có hai lần ghi nhận.",
+      "preconditions": "Ticket 5 ghế, chưa ai vào, trong cửa sổ check-in.",
+      "requirement": "SRS BM18; GUI + API"
+    },
+    {
+      "id": "TC-3.9-03",
+      "group": "3.9",
+      "sheet": "3.9 Check-in",
+      "title": "Từ chối số người vượt phần còn lại",
+      "steps": "1. Quét lại QR.\n2. Nhập số người vào = 3 và xác nhận.\n3. Mở lại Ticket.",
+      "expected": "Yêu cầu bị từ chối; số đã vào vẫn là 3.",
+      "preconditions": "Ticket 5 ghế đã nhận 3 người.",
+      "requirement": "SRS BM18; GUI + API"
+    },
+    {
+      "id": "TC-3.9-04",
+      "group": "3.9",
+      "sheet": "3.9 Check-in",
+      "title": "Hai yêu cầu đồng thời không vượt số ghế",
+      "steps": "1. Gửi đồng thời hai yêu cầu nhận 2 người với request ID khác nhau.\n2. Đọc số lượt đã vào và log.",
+      "expected": "Chỉ một yêu cầu thành công; tổng lượt không vượt số ghế.",
+      "preconditions": "Ticket còn 2 lượt; hai phiên Staff độc lập.",
+      "requirement": "SRS BM18; API"
+    },
+    {
+      "id": "TC-3.9-05",
+      "group": "3.9",
+      "sheet": "3.9 Check-in",
+      "title": "Retry check-in không cộng đôi",
+      "steps": "1. Gửi lại request ID X với cùng payload.\n2. Đọc số lượt và log check-in.",
+      "expected": "Trả kết quả cũ; số lượt vẫn là 3 và chỉ một log được chấp nhận.",
+      "preconditions": "Đã xác nhận 3 người bằng request ID X.",
+      "requirement": "SRS BM18; API"
+    },
+    {
+      "id": "TC-3.9-06",
+      "group": "3.9",
+      "sheet": "3.9 Check-in",
+      "title": "Trước cửa sổ check-in bị từ chối",
+      "steps": "1. Đặt giờ server 18:29:59.\n2. Gửi check-in cho Ticket hợp lệ.",
+      "expected": "Bị từ chối; không tiêu lượt.",
+      "preconditions": "Cinema mở trước 30 phút; Showtime 19:00.",
+      "requirement": "SRS BM18; API"
+    },
+    {
+      "id": "TC-3.9-07",
+      "group": "3.9",
+      "sheet": "3.9 Check-in",
+      "title": "Biên mở check-in được chấp nhận",
+      "steps": "1. Đặt giờ server 18:30:00.\n2. Gửi check-in cho Ticket hợp lệ.",
+      "expected": "Yêu cầu được chấp nhận.",
+      "preconditions": "Cinema mở trước 30 phút; Showtime 19:00.",
+      "requirement": "SRS BM18; API"
+    },
+    {
+      "id": "TC-3.9-08",
+      "group": "3.9",
+      "sheet": "3.9 Check-in",
+      "title": "Biên đóng check-in được chấp nhận",
+      "steps": "1. Đặt giờ server 19:15:00.\n2. Gửi check-in cho Ticket hợp lệ.",
+      "expected": "Yêu cầu được chấp nhận.",
+      "preconditions": "Cinema đóng sau 15 phút; Showtime 19:00.",
+      "requirement": "SRS BM18; API"
+    },
+    {
+      "id": "TC-3.9-09",
+      "group": "3.9",
+      "sheet": "3.9 Check-in",
+      "title": "Sau cửa sổ check-in bị từ chối",
+      "steps": "1. Đặt giờ server 19:15:01.\n2. Gửi check-in cho Ticket hợp lệ.",
+      "expected": "Bị từ chối; không tiêu lượt.",
+      "preconditions": "Cinema đóng sau 15 phút; Showtime 19:00.",
+      "requirement": "SRS BM18; API"
+    },
+    {
+      "id": "TC-3.10-01",
+      "group": "3.10",
+      "sheet": "3.10 Tại quầy",
+      "title": "Staff chỉ bán trong Cinema được phân công",
+      "steps": "1. Mở /staff/create-booking.\n2. Chọn suất ở Cinema A.\n3. Gửi yêu cầu tạo Booking cho suất ở Cinema B.",
+      "expected": "Chỉ Cinema A được bán; server từ chối yêu cầu cho Cinema B.",
+      "preconditions": "Staff được gán Cinema A; có Showtime ở Cinema A và B.",
+      "requirement": "SRS BM19; GUI + API"
+    },
+    {
+      "id": "TC-3.10-02",
+      "group": "3.10",
+      "sheet": "3.10 Tại quầy",
+      "title": "Khách vãng lai mua vé bằng tiền mặt",
+      "steps": "1. Mở form tạo Booking tại quầy.\n2. Chọn suất và ghế, nhập tên/liên hệ khách.\n3. Xác nhận đã nhận tiền mặt theo luồng test.",
+      "expected": "Booking CONFIRMED, ghế BOOKED, đúng một Ticket/QR; không tạo Customer giả.",
+      "preconditions": "Staff thuộc Cinema; suất bán hợp lệ, ghế AVAILABLE; khách không có tài khoản.",
+      "requirement": "SRS BM19; GUI + API"
+    },
+    {
+      "id": "TC-3.10-03",
+      "group": "3.10",
+      "sheet": "3.10 Tại quầy",
+      "title": "Chuyển khoản chưa xác minh không cấp vé",
+      "steps": "1. Chọn thanh toán chuyển khoản.\n2. Gửi thông tin chuyển khoản chưa có kết quả xác minh.\n3. Mở trạng thái Booking và Ticket.",
+      "expected": "Không tự xác nhận Booking hoặc phát hành Ticket chỉ từ thao tác trình duyệt.",
+      "preconditions": "Counter Booking chờ chuyển khoản; provider chưa xác minh tiền.",
+      "requirement": "SRS BM19; GUI + API"
+    },
+    {
+      "id": "TC-3.10-04",
+      "group": "3.10",
+      "sheet": "3.10 Tại quầy",
+      "title": "In lỗi rồi in lại cùng Ticket",
+      "steps": "1. Chọn in và mô phỏng máy in lỗi.\n2. Chọn in lại Ticket.\n3. Đọc Ticket, thu tiền và lượt check-in.",
+      "expected": "In lại đúng Ticket/QR cũ; không thu tiền hoặc tạo vé/lượt vào mới.",
+      "preconditions": "Counter Booking đã confirmed, có một Ticket/QR.",
+      "requirement": "SRS BM19; GUI + API"
+    },
+    {
+      "id": "TC-3.10-05",
+      "group": "3.10",
+      "sheet": "3.10 Tại quầy",
+      "title": "Xác nhận nhóm vào là thao tác riêng",
+      "steps": "1. Hoàn tất thanh toán và phát hành Ticket.\n2. Mở thao tác xác nhận vào rạp.\n3. Nhập số người hiện diện và xác nhận.",
+      "expected": "Phát hành/in vé chưa tiêu lượt; xác nhận riêng mới ghi lượt vào hợp lệ.",
+      "preconditions": "Counter Ticket hợp lệ; nhóm hiện diện trong cửa sổ check-in.",
+      "requirement": "SRS BM19; GUI + API"
+    },
+    {
+      "id": "TC-3.11-01",
+      "group": "3.11",
+      "sheet": "3.11 Hoàn tiền",
+      "title": "Customer gửi yêu cầu hoàn hợp lệ",
+      "steps": "1. Mở vé/Booking của mình.\n2. Chọn ghế cần hoàn, nhập lý do và gửi yêu cầu.\n3. Mở trạng thái yêu cầu.",
+      "expected": "Tạo yêu cầu chờ Admin; không báo đã trả tiền; ghế chưa AVAILABLE chỉ vì gửi yêu cầu.",
+      "preconditions": "Customer sở hữu Booking paid, chưa check-in, trước hạn refund.",
+      "requirement": "SRS BM20; GUI + API"
+    },
+    {
+      "id": "TC-3.11-02",
+      "group": "3.11",
+      "sheet": "3.11 Hoàn tiền",
+      "title": "Khách khác không yêu cầu hoàn Booking",
+      "steps": "1. Dùng phiên B mở Booking của A.\n2. Gửi yêu cầu hoàn cho Booking A.",
+      "expected": "Server từ chối; Booking/Ticket của A không đổi.",
+      "preconditions": "Booking thuộc A; B đã đăng nhập.",
+      "requirement": "SRS BM20; API"
+    },
+    {
+      "id": "TC-3.11-03",
+      "group": "3.11",
+      "sheet": "3.11 Hoàn tiền",
+      "title": "Yêu cầu hoàn sau check-in bị từ chối",
+      "steps": "1. Mở Booking.\n2. Gửi yêu cầu hoàn mới.\n3. Đọc Ticket và danh sách yêu cầu.",
+      "expected": "Không tạo yêu cầu mới; lượt đã vào và vé giữ nguyên.",
+      "preconditions": "Ticket đã ghi ít nhất một lượt vào.",
+      "requirement": "SRS BM20; GUI + API"
+    },
+    {
+      "id": "TC-3.11-04",
+      "group": "3.11",
+      "sheet": "3.11 Hoàn tiền",
+      "title": "Yêu cầu đúng hạn cutoff bị từ chối",
+      "steps": "1. Đặt giờ server đúng Showtime.start - m_refund.\n2. Gửi yêu cầu hoàn mới.",
+      "expected": "Bị từ chối vì yêu cầu mới phải trước cutoff.",
+      "preconditions": "Booking có m_refund đã chốt; điều khiển giờ server.",
+      "requirement": "SRS BM20; API"
+    },
+    {
+      "id": "TC-3.11-05",
+      "group": "3.11",
+      "sheet": "3.11 Hoàn tiền",
+      "title": "Yêu cầu sau hạn cutoff bị từ chối",
+      "steps": "1. Đặt giờ server sau Showtime.start - m_refund.\n2. Gửi yêu cầu hoàn mới.",
+      "expected": "Bị từ chối; không tạo yêu cầu hoàn.",
+      "preconditions": "Booking có m_refund đã chốt; điều khiển giờ server.",
+      "requirement": "SRS BM20; API"
+    },
+    {
+      "id": "TC-3.11-06",
+      "group": "3.11",
+      "sheet": "3.11 Hoàn tiền",
+      "title": "Admin duyệt yêu cầu đủ điều kiện",
+      "steps": "1. Mở /admin/refunds và chọn yêu cầu.\n2. Chọn duyệt.\n3. Đọc trạng thái yêu cầu, ghế và tiền hoàn.",
+      "expected": "Quyết định được lưu; chưa báo hoàn tiền hoặc nhả ghế trước khi chuyển tiền được xác nhận.",
+      "preconditions": "Có yêu cầu hợp lệ đang chờ; Admin đăng nhập.",
+      "requirement": "SRS BM20; GUI + API"
+    },
+    {
+      "id": "TC-3.11-07",
+      "group": "3.11",
+      "sheet": "3.11 Hoàn tiền",
+      "title": "Admin từ chối yêu cầu",
+      "steps": "1. Mở /admin/refunds và chọn yêu cầu.\n2. Nhập lý do từ chối và xác nhận.\n3. Mở lại trạng thái Ticket/yêu cầu.",
+      "expected": "Yêu cầu bị từ chối; quyền hợp lệ được xử lý theo quy tắc, không ghi giao dịch hoàn tiền giả.",
+      "preconditions": "Có yêu cầu đang chờ; Admin đăng nhập.",
+      "requirement": "SRS BM20; GUI + API"
+    },
+    {
+      "id": "TC-3.12-01",
+      "group": "3.12",
+      "sheet": "3.12 Thông số",
+      "title": "Hiển thị và lưu thông số hợp lệ",
+      "steps": "1. Mở /admin/settings trên desktop và chiều rộng 375 px.\n2. Nhập các số nguyên dương hợp lệ mới.\n3. Chọn lưu và tải lại trang.",
+      "expected": "Form không bị cắt; max_seats, m_seat_holds, m_movie_gap, m_refund mới được lưu.",
+      "preconditions": "Admin đã đăng nhập; cấu hình khởi tạo 10/10/15/180.",
+      "requirement": "SRS BM21; GUI + API"
+    },
+    {
+      "id": "TC-3.12-02",
+      "group": "3.12",
+      "sheet": "3.12 Thông số",
+      "title": "Từ chối giá trị bằng 0",
+      "steps": "1. Mở /admin/settings.\n2. Nhập m_seat_holds = 0.\n3. Chọn lưu và đọc lại cấu hình.",
+      "expected": "Báo lỗi; toàn bộ cấu hình cũ không đổi.",
+      "preconditions": "Admin đã đăng nhập; cấu hình hiện tại hợp lệ.",
+      "requirement": "SRS BM21; GUI + API"
+    },
+    {
+      "id": "TC-3.12-03",
+      "group": "3.12",
+      "sheet": "3.12 Thông số",
+      "title": "Từ chối giá trị âm",
+      "steps": "1. Mở /admin/settings.\n2. Nhập max_seats = -1.\n3. Chọn lưu và đọc lại cấu hình.",
+      "expected": "Báo lỗi; không tự cắt hoặc đổi thành số khác.",
+      "preconditions": "Admin đã đăng nhập; cấu hình hiện tại hợp lệ.",
+      "requirement": "SRS BM21; GUI + API"
+    },
+    {
+      "id": "TC-3.12-04",
+      "group": "3.12",
+      "sheet": "3.12 Thông số",
+      "title": "Booking và Showtime cũ giữ snapshot",
+      "steps": "1. Đổi m_seat_holds và m_movie_gap sang số nguyên dương mới.\n2. Đọc Booking/Showtime cũ.\n3. Tạo Booking/Showtime mới và đọc lại.",
+      "expected": "Bản cũ giữ hạn/buffer đã chốt; bản mới áp dụng giá trị mới.",
+      "preconditions": "Có Booking HELD và Showtime tạo theo cấu hình cũ.",
+      "requirement": "SRS BM21; API"
+    },
+    {
+      "id": "TC-3.13-01",
+      "group": "3.13",
+      "sheet": "3.13 Báo cáo",
+      "title": "Doanh thu theo khoảng ngày hợp lệ",
+      "steps": "1. Mở /admin/reports trên desktop và chiều rộng 375 px.\n2. Chọn khoảng ngày hợp lệ và xem doanh thu.\n3. Đối chiếu tổng với dữ liệu fixture.",
+      "expected": "Báo cáo hiển thị đủ số và đúng kỳ; tổng theo VND từ giao dịch đã xác minh.",
+      "preconditions": "Admin; có giao dịch tiền đã xác minh trong kỳ.",
+      "requirement": "SRS BM22; GUI + API"
+    },
+    {
+      "id": "TC-3.13-02",
+      "group": "3.13",
+      "sheet": "3.13 Báo cáo",
+      "title": "Loại giao dịch test và chưa xác minh",
+      "steps": "1. Chọn kỳ chứa cả ba loại giao dịch.\n2. Mở báo cáo doanh thu.\n3. Đối chiếu các dòng nguồn.",
+      "expected": "Không cộng giao dịch test hoặc chưa xác minh vào doanh thu thực.",
+      "preconditions": "Fixture có giao dịch thật đã xác minh, giao dịch test và giao dịch chưa xác minh.",
+      "requirement": "SRS BM22; API"
+    },
+    {
+      "id": "TC-3.13-03",
+      "group": "3.13",
+      "sheet": "3.13 Báo cáo",
+      "title": "Lợi nhuận dùng đúng nguồn đã chốt",
+      "steps": "1. Mở báo cáo lợi nhuận của kỳ.\n2. Nhập hoặc chọn nguồn chi phí theo giao diện được cung cấp.\n3. Xem và đối chiếu kết quả.",
+      "expected": "Lợi nhuận được tính từ nguồn tiền và chi phí hợp lệ, có thể truy vết.",
+      "preconditions": "Admin; có doanh thu và chi phí hợp lệ của kỳ test.",
+      "requirement": "SRS BM23; GUI + API"
+    },
+    {
+      "id": "TC-3.13-04",
+      "group": "3.13",
+      "sheet": "3.13 Báo cáo",
+      "title": "Kỳ đã đóng không bị sửa trực tiếp",
+      "steps": "1. Mở lại kỳ đã đóng.\n2. Thử thay đổi trực tiếp báo cáo đã đóng.\n3. Đọc lại phiên bản báo cáo.",
+      "expected": "Bản đã đóng giữ nguyên; bằng chứng đến muộn đi theo điều chỉnh kỳ mở, không viết đè.",
+      "preconditions": "Kỳ báo cáo đã đóng với dữ liệu đầy đủ.",
+      "requirement": "SRS BM23; API"
+    }
+  ]
+}

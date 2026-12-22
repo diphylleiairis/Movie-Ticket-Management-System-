@@ -2,6 +2,39 @@
 
 Place repeatable setup, test, data-seeding, and maintenance scripts here.
 
+## Capture GUI illustrations
+
+`capture-gui.cjs` captures the routes listed in the script at a 1440 × 900
+viewport. It intercepts `/api/*` and supplies synthetic accounts and data, so
+the images illustrate frontend screens. They are not evidence that the backend,
+payment provider, or complete user workflows passed testing. The script saves
+PNG files in the ignored `artifacts/gui-shots/` directory and does not edit Word
+documents. The screenshots embedded in `docs/reports/GUI.docx` use this capture
+approach. Re-running the script overwrites PNG files with the same IDs. Run
+these commands from the repository root in separate PowerShell
+terminals after `npm install`:
+
+```powershell
+npm run dev --workspace frontend -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+```powershell
+& 'C:\Program Files\Google\Chrome\Application\chrome.exe' --headless --disable-gpu --no-sandbox --no-first-run --remote-debugging-port=9223 --user-data-dir="$PWD\artifacts\gui-capture-profile" about:blank
+```
+
+```powershell
+npm run capture:gui
+```
+
+The Chrome path above is the common Windows installation path; use the local
+Chrome executable if it differs. The script requires Chrome DevTools on port
+9223 and the Vite frontend on `127.0.0.1:5173`. Set `GUI_CDP_PORT` or
+`GUI_FRONTEND_URL` to change those addresses. To capture selected screens, set
+`SHOT_IDS` to comma-separated IDs such as `P04,I04,S03` before running the
+capture command. The script captures only its listed routes and visible
+viewport; it does not scroll, discover new routes, or capture every dialog or
+state. Stop the Vite and Chrome terminals when finished.
+
 ## Send a test email
 
 Requires Node.js 22+ and Resend configuration (`RESEND_API_KEY`,

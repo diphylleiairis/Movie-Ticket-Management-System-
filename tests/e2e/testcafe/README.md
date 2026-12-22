@@ -1,5 +1,7 @@
 # TestCafe E2E tests
 
+The `lab01-catalog.test.js` case is selected by the Lab04 runner at `docs/reports/Lab/Lab04-PerformTestAndReport/lab01-system-tests/run-lab01.mjs`. Its current `TC-3.3-05` scenario checks only browser behavior with synthetic Catalog API data; see `tests/traceability/lab01.md` for the 99-case coverage status.
+
 G4: `g4-live.test.js` runs against real Spring/PostgreSQL through
 `node tests/test-data/run-g4-checks.mjs` (or `run-g4-e2e.mjs` after packaging).
 It covers Admin CRUD/overlap and public real-ID filtering/Sold Out versus HELD.
