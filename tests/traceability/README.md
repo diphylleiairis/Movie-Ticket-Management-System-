@@ -1,5 +1,7 @@
 # Traceability
 
+Lab01 black-box execution and its 99 source IDs are tracked in [lab01.md](lab01.md); the dedicated runner keeps mock-API results separate from system acceptance.
+
 Admin Staff provisioning (ADM-M12/13, ADR 0022) maps to
 `AdminManagementSecurityTests`, the Staff provisioning case in
 `G6IntegrationTests` on isolated PostgreSQL, and the `admin-dashboard`

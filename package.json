@@ -20,6 +20,7 @@
 		"test:backend:reports": "node scripts/test-backend.mjs reports",
 		"test:backend:mutation": "node scripts/test-backend.mjs mutation",
 		"test:backend:quality": "npm run test:backend:reports && npm run test:backend:mutation",
+		"capture:gui": "node scripts/capture-gui.cjs",
 		"test:frontend": "npm run test --workspace frontend",
 		"test:load:seats": "node tests/test-data/run-g11-booking-load.mjs --k6",
 		"test:e2e:browser": "node tests/test-data/check-testcafe-browser.mjs",
@@ -28,5 +29,8 @@
 	},
 	"dependencies": {
 		"lucide-react": "^1.49.0"
+	},
+	"devDependencies": {
+		"chrome-remote-interface": "0.32.2"
 	}
 }
