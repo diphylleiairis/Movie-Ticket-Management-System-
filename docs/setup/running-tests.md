@@ -87,6 +87,59 @@ See [Identity setup](../design/identity.md) for the full database preparation.
 
 Spring Boot reads the root `.env` file automatically. The `test` profile prefers `TEST_DB_URL`, `TEST_DB_USER`, and `TEST_DB_PASSWORD`. If those variables are absent, the current startup smoke test uses the existing `POSTGRES_*` values from `.env`; you do not need to enter database variables in the terminal. Before adding tests that write or delete data, configure `TEST_DB_*` for a separate test database.
 
+### Backend test reports
+
+Run these commands from the repository root with JDK 21. The Node runner uses
+the Maven Wrapper and selects the JUnit unit and security suites that run
+without PostgreSQL. The reports command starts with fresh Allure results and
+JaCoCo execution data.
+
+```powershell
+npm.cmd run test:backend
+npm.cmd run test:backend:reports
+npm.cmd run test:backend:quality
+```
+
+`test:backend` runs JUnit only. `test:backend:quality` runs the reports command
+followed by PIT.
+
+- **Allure** shows JUnit outcomes, duration and failure details. The Maven
+  plugin downloads the report generator on first use. To view the latest
+  results in a browser, run `.\mvnw.cmd -Ptest-reports allure:serve` from `backend`.
+- **JaCoCo** shows line and branch coverage for the tests that ran. Open
+  `artifacts/backend-test-reports/jacoco/index.html` from the repository root.
+  The same directory contains `jacoco.xml`.
+
+If JUnit fails, Maven exits before generating reports. Generate reports from the
+results already collected by running
+`.\mvnw.cmd -Ptest-reports jacoco:report allure:report` from `backend`.
+The generated Allure HTML is under `artifacts/backend-test-reports/allure/`.
+For database-backed coverage, select the relevant integration suites with
+`-Dtest` after preparing their isolated database as documented above and below.
+
+### Backend mutation testing
+
+Run PIT on its own from the repository root:
+
+```powershell
+npm.cmd run test:backend:mutation
+```
+
+PIT runs the backend's database-independent tests against modified bytecode.
+Open `artifacts/backend-test-reports/pit/index.html` from the repository root or
+read `mutations.xml` in the same directory. A killed mutation was detected by
+a test. Review surviving and uncovered mutations for missing assertions or
+execution paths. For a quicker run focused on one package, run the Maven Wrapper
+from `backend`:
+
+```powershell
+.\mvnw.cmd -Pmutation-tests '-Dpit.target.classes=com.se113.movie_ticket_ms.modules.catalog.application.*' test-compile pitest:mutationCoverage
+```
+
+The initial configuration records both coverage and mutation results without
+minimum-score build thresholds. Browser acceptance remains a separate TestCafe
+run.
+
 ## Frontend: component tests, lint and build
 
 Return to the repository root and run:
