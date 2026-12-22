@@ -152,6 +152,8 @@ npm.cmd run test:e2e:pages
 npm.cmd run test:e2e:identity
 ```
 
+Thêm `-- --browser true` vào bất kỳ lệnh E2E nào ở trên để xem Chrome chạy.
+
 `test:e2e:browser` kiểm tra trình duyệt cho TestCafe. `test:e2e:pages` chạy các
 bộ kiểm thử giao diện. `test:e2e:identity` kiểm thử luồng tài khoản và cần môi
 trường test riêng. Kết quả chạy nằm trong `artifacts/`.

@@ -169,16 +169,13 @@ provisioned-role boundaries. The runner uses `g2_identity_browser_tests`, instal
 the V1-V7 generated target only if empty, requires V7 on reuse, and seeds two
 synthetic provisioned users with local-only test passwords.
 
-Default browser: `chrome:headless`. To see the browser, set this before running
-the browser check or Identity runner:
+To see the browser in an Identity run:
 
 ```powershell
-$env:IDENTITY_TEST_BROWSER = 'chrome'
-npm.cmd run test:e2e:identity
+npm.cmd run test:e2e:identity -- --browser true
 ```
 
-Use `Remove-Item Env:IDENTITY_TEST_BROWSER -ErrorAction SilentlyContinue` to return
-to the default. Logs and failure screenshots are in `artifacts/identity-e2e/`.
+Logs and failure screenshots are in `artifacts/identity-e2e/`.
 
 ### Page recovery, account and admin dashboard: twenty workflows
 
@@ -207,27 +204,28 @@ the separate Identity suite.
 To see the browser:
 
 ```powershell
-$env:PAGE_TEST_BROWSER = 'chrome'
-npm.cmd run test:e2e:pages
+npm.cmd run test:e2e:pages -- --browser true
 ```
 
-Return to headless:
+Pass `--browser false` to force headless Chrome. With neither flag, the runners
+default to headless Chrome and still honor their existing browser environment
+variables. The command-line option takes precedence for the current run.
 
 ```powershell
-Remove-Item Env:PAGE_TEST_BROWSER -ErrorAction SilentlyContinue
-npm.cmd run test:e2e:pages
+npm.cmd run test:e2e:browser -- --browser true
+node tests/test-data/run-g6-e2e.mjs --browser true
+node tests/test-data/run-g4-checks.mjs --ui-regression --browser true
 ```
 
-`PAGE_TEST_BROWSER` only controls page recovery. `IDENTITY_TEST_BROWSER` controls
-Identity and the browser connection check. These PowerShell environment changes
-apply to the current terminal session.
+The same option applies to G1 and G3–G6 E2E runners and the G3–G5 checks that
+launch browser suites.
 
 To target a frontend you have already started and pass other TestCafe CLI options,
 use the project wrapper. Set `FRONTEND_URL` if its URL differs from the default
 `http://127.0.0.1:5173`:
 
 ```powershell
-node tests/test-data/run-testcafe.mjs chrome tests/e2e/testcafe/page-recovery.test.js --hostname 127.0.0.1 --disable-native-automation
+node tests/test-data/run-testcafe.mjs --browser true tests/e2e/testcafe/page-recovery.test.js --hostname 127.0.0.1 --disable-native-automation
 ```
 
 ### BrowserConnectionError / E1063

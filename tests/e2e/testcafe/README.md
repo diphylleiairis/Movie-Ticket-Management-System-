@@ -21,7 +21,9 @@ G2 Identity workflows use the real backend and the isolated V1-V7 browser databa
 [G2 execution mapping](../../traceability/g2-identity.md) for results and limits. Run
 `npm.cmd run test:e2e:identity` for Identity. Run `npm.cmd run test:e2e:pages`
 directly for page recovery; its runner starts Vite on an available local port
-and closes it afterwards. Set `PAGE_TEST_BROWSER=chrome` for a visible browser.
+and closes it afterwards. Append `-- --browser true` to any `npm.cmd run test:e2e:*`
+command to show Chrome. When invoking an E2E runner directly with Node, append
+`--browser true`.
 
 Use `npm.cmd run test:e2e:browser` to check browser connection without the app.
 All project runners isolate TestCafe's temporary root before importing it, so a

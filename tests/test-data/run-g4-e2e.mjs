@@ -2,9 +2,10 @@ import { spawn, execFileSync } from 'node:child_process';
 import { mkdir, open, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { prepareTestCafeRuntime } from './testcafe-runtime.mjs';
+import { prepareTestCafeRuntime, takeBrowserOverride } from './testcafe-runtime.mjs';
 import {upgradeG4Database} from './g4-test-database-upgrade.mjs';
 
+const browser = takeBrowserOverride() ?? (process.env.PAGE_TEST_BROWSER || 'chrome:headless');
 await prepareTestCafeRuntime();
 const { default: createTestCafe } = await import('testcafe');
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -59,7 +60,7 @@ try {
   process.env.FRONTEND_URL='http://127.0.0.1:15180';
   cafe=await createTestCafe('127.0.0.1');
   const failures=await cafe.createRunner().src(join(root,'tests/e2e/testcafe/g4-live.test.js'))
-    .browsers(process.env.PAGE_TEST_BROWSER || 'chrome:headless').reporter([{name:'spec'},{name:'json',output:join(output,'testcafe-results.json')}])
+    .browsers(browser).reporter([{name:'spec'},{name:'json',output:join(output,'testcafe-results.json')}])
     .screenshots({path:output,takeOnFails:true}).run({disableNativeAutomation:true,browserInitTimeout:30000});
   exitStatus=failures?1:0;
 } catch(error) { console.error(error); exitStatus=1; }

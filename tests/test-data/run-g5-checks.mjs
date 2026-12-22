@@ -1,13 +1,16 @@
 import {execFileSync,spawnSync} from 'node:child_process';
 import {mkdirSync,openSync,closeSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
+import { takeBrowserOverride } from './testcafe-runtime.mjs';
 
 
+const browser = takeBrowserOverride();
+const browserEnv = browser ? { PAGE_TEST_BROWSER: browser } : {};
 if(process.argv.includes('--ui-regression')) {
  mkdirSync('artifacts/g5-e2e',{recursive:true});
  const log=openSync('artifacts/g5-e2e/ui-regression.log','w');
  const ui=spawnSync(process.execPath,['tests/test-data/run-page-recovery-e2e.mjs'],{
-  env:{...process.env,PAGE_TEST_SUITES:'page-recovery,admin-movies,admin-dashboard,public-showtimes',PAGE_TEST_NAME:'',PAGE_TEST_REPORT:join(process.cwd(),'artifacts/g5-e2e/ui-results.json')},stdio:['ignore',log,log],windowsHide:true,
+  env:{...process.env,...browserEnv,PAGE_TEST_SUITES:'page-recovery,admin-movies,admin-dashboard,public-showtimes',PAGE_TEST_NAME:'',PAGE_TEST_REPORT:join(process.cwd(),'artifacts/g5-e2e/ui-results.json')},stdio:['ignore',log,log],windowsHide:true,
  });
  closeSync(log);
  const output=readFileSync('artifacts/g5-e2e/ui-regression.log','utf8');

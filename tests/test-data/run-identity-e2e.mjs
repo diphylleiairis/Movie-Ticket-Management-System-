@@ -3,8 +3,9 @@ import { mkdir, open, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { startIdentityFixture } from './identity-provider-fixture.mjs';
-import { prepareTestCafeRuntime } from './testcafe-runtime.mjs';
+import { prepareTestCafeRuntime, takeBrowserOverride } from './testcafe-runtime.mjs';
 
+const browser = takeBrowserOverride() ?? (process.env.IDENTITY_TEST_BROWSER || 'chrome:headless');
 await prepareTestCafeRuntime();
 const { default: createTestCafe } = await import('testcafe');
 
@@ -78,7 +79,7 @@ try {
   cafe = await createTestCafe('127.0.0.1', 19095, 19096);
   console.log('TestCafe is ready. Connecting browser...');
   const failures = await cafe.createRunner().src(join(root, 'tests/e2e/testcafe/identity.test.js'))
-    .browsers(process.env.IDENTITY_TEST_BROWSER || 'chrome:headless').reporter('spec')
+    .browsers(browser).reporter('spec')
     .screenshots({ path: output, takeOnFails: true }).run({ disableNativeAutomation: true, browserInitTimeout: 30000 });
   process.exitCode = failures ? 1 : 0;
 } catch (error) {

@@ -3,9 +3,10 @@ import {mkdir,open,readFile,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {prepareTestCafeRuntime} from './testcafe-runtime.mjs';
+import {prepareTestCafeRuntime, takeBrowserOverride} from './testcafe-runtime.mjs';
 import {startFakePaymentProvider} from './fake-payment-provider.mjs';
 
+const browser = takeBrowserOverride() ?? (process.env.PAGE_TEST_BROWSER || 'chrome:headless');
 await prepareTestCafeRuntime();
 const {default:createTestCafe}=await import('testcafe');
 const root=fileURLToPath(new URL('../../',import.meta.url)),output=join(root,'artifacts/g6-e2e');
@@ -82,7 +83,7 @@ try{
  const frontend=await launch(process.execPath,[vite,'--host','127.0.0.1','--port','15181','--strictPort'],join(root,'frontend'),{BACKEND_PROXY_URL:'http://127.0.0.1:18088',VITE_IDENTITY_API_URL:'',VITE_GOOGLE_AUTH_URL:''},'browser-frontend.log');
  await ready('http://127.0.0.1:15181/',frontend);process.env.FRONTEND_URL='http://127.0.0.1:15181';
  cafe=await createTestCafe('127.0.0.1');
- const failures=await cafe.createRunner().src(join(root,'tests/e2e/testcafe/g6-live.test.js')).browsers(process.env.PAGE_TEST_BROWSER||'chrome:headless')
+ const failures=await cafe.createRunner().src(join(root,'tests/e2e/testcafe/g6-live.test.js')).browsers(browser)
   .reporter([{name:'spec'},{name:'json',output:join(output,'testcafe-results.json')}]).screenshots({path:output,takeOnFails:true})
   .run({disableNativeAutomation:true,browserInitTimeout:30000});
  if(!failures){
