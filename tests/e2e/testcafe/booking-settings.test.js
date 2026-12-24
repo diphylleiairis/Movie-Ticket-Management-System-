@@ -1,3 +1,4 @@
+import { publicCatalogFixture } from './public-catalog-fixture';
 import { ClientFunction, RequestMock, Selector } from 'testcafe';
 
 const base = process.env.FRONTEND_URL || 'http://127.0.0.1:5173';
@@ -18,7 +19,7 @@ async function openSelection(t) {
 }
 const seat = Selector('.seat-selection-seat:not(.booked)');
 const selected = Selector('.seat-selection-seat.selected');
-fixture('G1 server supplied selection limits (mock API)').page(base).requestHooks(api)
+fixture('G1 server supplied selection limits (mock API)').page(base).requestHooks(api, publicCatalogFixture)
   .beforeEach(() => { maximum = 12; unavailable = false; });
 
 test('Above-ten limit permits twelve, then prevents additions and keeps deselection', async t => {
@@ -49,4 +50,14 @@ test('Unavailable policy blocks selection and offers retry without a fixed fallb
   unavailable = false; maximum = 3;
   await t.click(Selector('#seat-selection-limit button')).expect(Selector('#seat-selection-limit').innerText).contains('Maximum 3')
     .click(seat.nth(0)).expect(selected.count).eql(1);
+});
+
+test('TC-3.6-05', async t => {
+  maximum = 10;
+  await openSelection(t);
+  await t.expect(Selector('#seat-selection-limit').innerText).contains('Maximum 10');
+  for (let i = 0; i < 10; i++) await t.click(seat.nth(i));
+  await t.expect(selected.count).eql(10).expect(seat.nth(10).hasAttribute('disabled')).ok()
+    .click(seat.nth(10)).expect(selected.count).eql(10)
+    .click(seat.nth(0)).expect(selected.count).eql(9).expect(seat.nth(10).hasAttribute('disabled')).notOk();
 });

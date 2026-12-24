@@ -589,6 +589,20 @@ class IdentityIntegrationTests {
             .content(JSON.writeValueAsString(Map.of("newPassword", newPassword)))).andReturn();
     }
 
+    @Test void lab01ProfileCannotTargetAnotherCustomer() throws Exception {
+        var session = passwordSession();
+        String other = "other-profile@example.test";
+        var challenge = identity.register("Other Customer", other, "Password123");
+        identity.verify(challenge, sentCode);
+        var login = postJson("login", Map.of("email", other, "password", "Password123", "rememberMe", false), null);
+        assertEquals(200, login.getResponse().getStatus());
+        var second = (MockHttpSession) login.getRequest().getSession();
+        var before = body(mvc.perform(get("/api/v1/identity/profile").session(second)).andExpect(status().isOk()).andReturn());
+        var update = postJson("profile", Map.of("id", before.get("id").asText(), "fullName", "Changed Name", "phone", "0901234567"), session);
+        assertTrue(List.of(200, 400, 403).contains(update.getResponse().getStatus()));
+        assertEquals(before, body(mvc.perform(get("/api/v1/identity/profile").session(second)).andExpect(status().isOk()).andReturn()));
+    }
+
     @Test void customerProfilePersistsAndKeepsTheCurrentSession() throws Exception {
         var session = passwordSession();
         var before = body(mvc.perform(get("/api/v1/identity/me").session(session)).andReturn()).get("user");

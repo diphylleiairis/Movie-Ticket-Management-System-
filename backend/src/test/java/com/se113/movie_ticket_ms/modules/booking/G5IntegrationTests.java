@@ -20,7 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@EnabledIfEnvironmentVariable(named="G5_TEST_DB_URL",matches="jdbc:postgresql://127\\.0\\.0\\.1:15433/g5_tests")
+@EnabledIfEnvironmentVariable(named="G5_TEST_DB_URL",matches="jdbc:postgresql://127\\.0\\.0\\.1:15433/(g5_tests|lab01_g5_tests)")
 class G5IntegrationTests {
     @DynamicPropertySource static void database(DynamicPropertyRegistry r){
         r.add("booking.expiration.enabled",()->"false");
@@ -32,7 +32,7 @@ class G5IntegrationTests {
     final JsonMapper json=JsonMapper.builder().build();
     UUID movie,location,cinema,hall,otherHall,admin;
     @BeforeAll static void schema(@Autowired JdbcTemplate jdbc)throws Exception{
-        assertEquals("g5_tests",jdbc.queryForObject("select current_database()",String.class));
+        assertTrue(Set.of("g5_tests", "lab01_g5_tests").contains(jdbc.queryForObject("select current_database()",String.class)));
         if(Boolean.FALSE.equals(jdbc.queryForObject("select exists(select 1 from pg_namespace where nspname='movie_app')",Boolean.class))){
             try(var paths=Files.list(Path.of("src/main/resources/db/migration"))){for(var p:paths.filter(p->p.toString().endsWith(".sql")).sorted(Comparator.comparingInt(p->Integer.parseInt(p.getFileName().toString().split("__")[0].substring(1)))).toList())jdbc.execute(Files.readString(p));}
         }

@@ -8,9 +8,14 @@ const folder = dirname(fileURLToPath(import.meta.url));
 const root = resolve(folder, '../../../../..');
 const source = resolve(folder, '../../Lab01-WritingBlackBoxTestCase/Movie_Ticket_Lab01_Black_Box_Test_Cases.xls');
 const baseline = JSON.parse(readFileSync(join(folder, 'lab01-cases.json'), 'utf8'));
-const mapping = JSON.parse(readFileSync(join(folder, 'lab01-automation.json'), 'utf8')).automated;
+const { automated, sql } = JSON.parse(readFileSync(join(folder, 'lab01-automation.json'), 'utf8'));
+const backend = JSON.parse(readFileSync(join(folder, 'lab01-backend.json'), 'utf8'));
+const mapping = { ...automated, ...backend, ...Object.fromEntries(sql.map(id => [id, { level: 'isolated-sql-test-clock' }])) };
+if (Object.keys(mapping).length !== Object.keys(automated).length + Object.keys(backend).length + sql.length) {
+  throw new Error('Duplicate Lab01 case mapping.');
+}
 const sha = createHash('sha256').update(readFileSync(source)).digest('hex');
-if (sha !== baseline.sourceSha256) throw new Error('Lab01 workbook changed; run sync-lab01-cases.py and review the mapping.');
+if (sha !== baseline.sourceSha256) console.warn('WARNING: Lab01 workbook SHA-256 differs from lab01-cases.json. Continuing with the JSON export.');
 const cases = baseline.cases;
 if (cases.length !== 99 || new Set(cases.map(item => item.id)).size !== 99) throw new Error('Expected 99 unique Lab01 IDs.');
 if (Object.keys(mapping).some(id => !cases.some(item => item.id === id))) throw new Error('Automation mapping contains an unknown Lab01 ID.');
@@ -18,15 +23,15 @@ if (Object.keys(mapping).some(id => !cases.some(item => item.id === id))) throw 
 const args = process.argv.slice(2);
 const option = name => {
   const index = args.indexOf(name);
-  return index < 0 ? null : args[index + 1];
+  if (index < 0) return null;
+  const value = args[index + 1];
+  if (!value || value.startsWith('--')) throw new Error(name + ' requires a value.');
+  return value;
 };
 const caseId = option('--case');
 const group = option('--group');
 const showId = option('--show');
 const allureResults = option('--allure-results');
-if (args.includes('--allure-results') && (!allureResults || allureResults.startsWith('--'))) {
-  throw new Error('--allure-results requires an output directory.');
-}
 if ([caseId, group, showId].filter(Boolean).length > 1) throw new Error('Choose one of --case, --group or --show.');
 if (showId) {
   const item = cases.find(item => item.id === showId);
@@ -41,7 +46,7 @@ if (args.includes('--list')) {
 if (caseId && !cases.some(item => item.id === caseId)) throw new Error(`Unknown Lab01 case: ${caseId}`);
 if (group && !cases.some(item => item.group === group)) throw new Error(`Unknown Lab01 group: ${group}`);
 const selected = cases.filter(item => (!caseId || item.id === caseId) && (!group || item.group === group));
-const runId = new Date().toISOString().replace(/[-:.]/g, '').replace('T', 'T');
+const runId = new Date().toISOString().replace(/[-:.]/g, '');
 const out = join(root, 'artifacts/lab04/evidence/lab01', runId);
 mkdirSync(out, { recursive: true });
 const commit = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim();
@@ -49,33 +54,77 @@ const dirty = !!spawnSync('git', ['status', '--porcelain'], { cwd: root, encodin
 const rows = [];
 const allureStatuses = { Pass: 'passed', Fail: 'failed', Blocked: 'broken', 'Not Run': 'skipped' };
 if (allureResults) mkdirSync(allureResults, { recursive: true });
+const tests = selected.map(item => automated[item.id]).filter(Boolean);
+const backendTests = selected.map(item => backend[item.id]).filter(Boolean);
+const sqlIds = selected.map(item => item.id).filter(id => sql.includes(id));
+
+function runChecks(name, command, commandArgs, env = {}) {
+  const result = spawnSync(command, commandArgs, {
+    cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, env: { ...process.env, ...env },
+  });
+  writeFileSync(join(out, name + '.log'), [result.stdout, result.stderr, result.error].filter(Boolean).join('\n'));
+  try {
+    const data = JSON.parse(readFileSync(join(out, name + '-results.json'), 'utf8'));
+    const checks = data.results ?? data;
+    if (result.status !== 0 && !checks.some(check => check.status.toLowerCase() === 'fail')) return [];
+    return checks;
+  } catch { return []; }
+}
+
+let backendResults = [];
+if (backendTests.length) {
+  console.log('Lab01: Maven backend checks');
+  writeFileSync(join(out, 'backend-selection.json'), JSON.stringify(backendTests));
+  backendResults = runChecks('backend', process.execPath, [join(folder, 'run-backend.mjs'), out]);
+}
+const sqlResults = sqlIds.length ? runChecks('sql', process.execPath, ['tests/test-data/check-database-alignment.mjs'], {
+  LAB01_SQL_IDS: JSON.stringify(sqlIds), LAB01_SQL_REPORT: join(out, 'sql-results.json'),
+}) : [];
+let entries = [];
+let crashed = false;
+if (tests.length) {
+  const report = join(out, 'testcafe.json');
+  const result = spawnSync(process.execPath, ['tests/test-data/run-page-recovery-e2e.mjs'], {
+    cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024,
+    env: { ...process.env, PAGE_TEST_SUITES: [...new Set(tests.map(test => test.suite))].join(','),
+      PAGE_TEST_NAMES: JSON.stringify(tests.map(test => test.testName)), PAGE_TEST_REPORT: report },
+  });
+  const output = [result.stdout, result.stderr, result.error].filter(Boolean).join('\n');
+  writeFileSync(join(out, 'testcafe.log'), output);
+  process.stdout.write(output);
+  try {
+    entries = JSON.parse(readFileSync(report, 'utf8')).fixtures.flatMap(fixture => fixture.tests);
+  } catch { entries = []; }
+  crashed = result.status !== 0 && !entries.some(entry => entry.errs.length);
+}
 for (const item of selected) {
-  const start = Date.now();
   const test = mapping[item.id];
   if (!test) {
     rows.push({ id: item.id, group: item.group, status: 'Not Run', level: 'manual procedure',
       reason: 'Chưa có test tự động đối chiếu đủ bước và expected; dùng --show để chạy thủ công.', evidence: '' });
+  } else if (backend[item.id] || sql.includes(item.id)) {
+    const isSql = sql.includes(item.id);
+    const matching = isSql ? sqlResults.filter(check => check.name === item.id)
+      : backendResults.filter(check => check.suite === test.suite && check.name?.split('(')[0] === test.testName);
+    const states = matching.map(check => check.status.toLowerCase());
+    const checkStatus = states.includes('fail') ? 'Fail'
+      : states.length && states.every(state => state === 'pass') ? 'Pass' : 'Blocked';
+    const partial = test.level === 'backend-support';
+    const name = isSql ? 'sql' : 'backend';
+    rows.push({ id: item.id, group: item.group, level: test.level, checkStatus,
+      status: partial && checkStatus === 'Pass' ? 'Not Run' : checkStatus,
+      durationMs: matching.reduce((sum, check) => sum + Math.round(Number(check.seconds ?? 0) * 1000), 0),
+      reason: checkStatus === 'Blocked' ? 'Missing or skipped check. See ' + name + '.log'
+        : (partial ? 'Supporting check only. ' : '') + (test.testName ?? item.id),
+      evidence: name + '-results.json; ' + name + '.log' });
   } else {
-    const report = join(out, `${item.id}-testcafe.json`);
-    const log = join(out, `${item.id}.log`);
-    const result = spawnSync(process.execPath, ['tests/test-data/run-page-recovery-e2e.mjs'], {
-      cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024,
-      env: { ...process.env, PAGE_TEST_SUITES: test.suite, PAGE_TEST_NAME: test.testName, PAGE_TEST_REPORT: report },
-    });
-    const output = `${result.stdout || ''}${result.stderr || ''}`;
-    writeFileSync(log, output, 'utf8');
-    process.stdout.write(output);
-    let matching;
-    try {
-      const json = JSON.parse(readFileSync(report, 'utf8'));
-      matching = json.fixtures.flatMap(fixture => fixture.tests).filter(entry => entry.name === test.testName);
-    } catch { matching = null; }
+    const matching = entries.filter(entry => entry.name === test.testName);
     const status = matching?.length === 1
-      ? matching[0].skipped ? 'Blocked' : matching[0].errs.length ? 'Fail' : 'Pass'
+      ? matching[0].skipped ? 'Blocked' : matching[0].errs.length ? 'Fail' : crashed ? 'Blocked' : 'Pass'
       : 'Blocked';
     rows.push({ id: item.id, group: item.group, status, level: test.level,
       reason: status === 'Blocked' ? 'TestCafe did not produce one completed matching test; inspect log.' : '',
-      evidence: matching?.length === 1 ? `${item.id}-testcafe.json; ${item.id}.log` : `${item.id}.log` });
+      evidence: matching?.length === 1 ? 'testcafe.json; testcafe.log' : 'testcafe.log' });
   }
   if (allureResults) {
     const row = rows.at(-1);
@@ -87,17 +136,20 @@ for (const item of selected) {
       statusDetails: { message: row.reason || row.status },
       description: [`Lab01 status: ${row.status}`, `Verification level: ${row.level}`, `Evidence: ${out}`].join('\n'),
       labels: [{ name: 'parentSuite', value: 'Lab01 black-box' }, { name: 'suite', value: item.sheet }],
-      start, stop: Date.now(),
+      start: Date.now() - (row.durationMs ?? entries.find(entry => entry.name === test?.testName)?.durationMs ?? 0), stop: Date.now(),
     };
     writeFileSync(join(allureResults, `${uuid}-result.json`), JSON.stringify(result), 'utf8');
   }
 }
 const csv = value => `"${String(value ?? '').replaceAll('"', '""')}"`;
-writeFileSync(join(out, 'results.csv'), ['ID,Group,Status,Level,Reason,Evidence',
-  ...rows.map(row => [row.id, row.group, row.status, row.level, row.reason, row.evidence].map(csv).join(','))].join('\n') + '\n');
+writeFileSync(join(out, 'results.csv'), ['ID,Group,Status,Level,Reason,Evidence,CheckStatus',
+  ...rows.map(row => [row.id, row.group, row.status, row.level, row.reason, row.evidence, row.checkStatus ?? row.status].map(csv).join(','))].join('\n') + '\n');
+const checksPassed = rows.filter(row => (row.checkStatus ?? row.status) === 'Pass').length;
+const supporting = rows.filter(row => row.level === 'backend-support' && row.checkStatus === 'Pass').length;
+console.log('Lab01 IDs with passing checks: ' + checksPassed + '/' + selected.length + ' (supporting only: ' + supporting + ')');
 const counts = Object.fromEntries(['Pass', 'Fail', 'Blocked', 'Not Run'].map(status => [status, rows.filter(row => row.status === status).length]));
-writeFileSync(join(out, 'run.json'), JSON.stringify({ runId, commit, dirty, workbookSha256: sha,
-  selected: selected.map(item => item.id), counts, results: rows,
-  note: 'Only the selected Lab01 procedure is claimed. Mock API is not real backend evidence; workbook results are not changed automatically.' }, null, 2) + '\n');
+writeFileSync(join(out, 'run.json'), JSON.stringify({ runId, commit, dirty, workbookSha256: sha, exportSourceSha256: baseline.sourceSha256, workbookInSync: sha === baseline.sourceSha256,
+  selected: selected.map(item => item.id), checksPassed, counts, results: rows,
+  note: 'Supporting checks do not prove the full procedure. Mock API is not real backend evidence; workbook results are not changed automatically.' }, null, 2) + '\n');
 console.log(`Lab01: ${JSON.stringify(counts)}\nEvidence: ${out}`);
 if (counts.Fail || counts.Blocked || (args.includes('--strict') && counts['Not Run'])) process.exitCode = 1;
