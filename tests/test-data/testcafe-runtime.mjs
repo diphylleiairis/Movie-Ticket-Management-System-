@@ -4,6 +4,11 @@ import { fileURLToPath } from 'node:url';
 
 let preparation;
 
+const selection = process.env.TESTCAFE_SELECTION && new RegExp(process.env.TESTCAFE_SELECTION);
+export function selectedTest(name) {
+  return !selection || selection.test(name);
+}
+
 export function takeBrowserOverride() {
   const index = process.argv.indexOf('--browser', 2);
   if (index === -1) return undefined;

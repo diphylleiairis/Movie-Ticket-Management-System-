@@ -1,5 +1,18 @@
 # Running tests
 
+## VS Code Code Runner
+
+Open the repository root, install npm dependencies and use JDK 21. Save the file
+before selecting a complete JUnit method (including its declaration) in a
+`*Test.java` or `*Tests.java` file under backend or Lab03. Use **Run Code**
+(Ctrl+Alt+N on Windows). With no selection, the Maven wrapper runs that class.
+Keep the default Code Runner temporary filename `tempCodeRunnerFile` so Maven
+excludes the snippet from test compilation. Integration tests still need their
+isolated database and environment variables in the VS Code process. The launcher
+reports an all-skipped run as unsuccessful.
+
+For browser selections see [TestCafe Run Code](../../tests/e2e/testcafe/README.md#vs-code-run-code).
+
 G10 uses the same loopback PostgreSQL container. Create an isolated database
 `g10_tests`, then run the Maven selection from `backend` with JDK 21:
 

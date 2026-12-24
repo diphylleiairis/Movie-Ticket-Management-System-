@@ -1,5 +1,18 @@
 # TestCafe E2E tests
 
+## VS Code Run Code
+
+Open the repository root with the Code Runner extension enabled. Save the file,
+select a complete `test(...)` or `test.requestHooks(...)(...)` block in a
+`*.test.js` file, then use **Run Code** (Ctrl+Alt+N on Windows). Without a
+selection the whole file runs. A selected loop declaration runs its parameter
+variants. For a single Lab01 ID use the Lab01 runner with `--case`.
+
+The workspace launcher identifies the selection in saved source and filters
+TestCafe by name. It keeps the original fixture, imports and hooks. It defaults
+to headless Chrome. Identity and live suites use their existing setup scripts
+and require their isolated databases and packaged backend as described below.
+
 The `lab01-catalog.test.js` case is selected by the Lab04 runner at `docs/reports/Lab/Lab04-PerformTestAndReport/lab01-system-tests/run-lab01.mjs`. Its current `TC-3.3-05` scenario checks only browser behavior with synthetic Catalog API data; see `tests/traceability/lab01.md` for the 99-case coverage status.
 
 G4: `g4-live.test.js` runs against real Spring/PostgreSQL through

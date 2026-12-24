@@ -123,6 +123,12 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-compiler-plugin</artifactId>
+				<configuration>
+					<!-- VS Code Code Runner writes selected methods beside their source class. -->
+					<testExcludes>
+						<testExclude>**/tempCodeRunnerFile.java</testExclude>
+					</testExcludes>
+				</configuration>
 				<executions>
 					<execution>
 						<id>default-compile</id>
