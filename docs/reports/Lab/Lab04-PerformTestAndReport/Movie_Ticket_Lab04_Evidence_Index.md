@@ -1,5 +1,18 @@
 # Lab04 — Movie Ticket: nguồn và kết quả thực thi
 
+## Kết quả cập nhật ngày 24/12/2026
+
+| Workbook | Pass | Fail | Untested | Tổng |
+| --- | ---: | ---: | ---: | ---: |
+| Lab02 v1.2 và Lab04 Unit, mỗi bản | 58 | 0 | 0 | 58 |
+| Lab01, bản sao Lab01 trong Lab04 và Lab04 System, mỗi bản | 51 | 0 | 48 | 99 |
+
+Kết quả unit lấy từ `artifacts/test-reports/20261224T022824321Z/unit-results.csv`, đối chiếu theo mã function và UTC. Kết quả system lấy từ cột `Status` trong `artifacts/lab04/evidence/lab01/20261224T023204714Z/results.csv`. Đã đối chiếu mã, tên, các bước, điều kiện và kết quả mong đợi của 99 ca với bản trích JSON dù SHA-256 khác nhau.
+
+Trong 51 ca Pass có 27 ca tích hợp backend, 13 ca giao diện dùng API giả và 11 ca SQL cô lập. Cột Note ghi phạm vi kiểm tra. Với 48 ca chỉ có kiểm tra hỗ trợ, cột Result và Test date để trống theo mẫu để tính Untested. Không có ca Fail để ghi thêm vào defect log.
+
+## Lịch sử ngày 21/12/2026
+
 Các đường dẫn `evidence/` bên dưới ghi lại lần chạy cục bộ ngày 21/12/2026; file sinh ra không được đưa vào Git. Các lần chạy mới lưu trong `artifacts/lab04/evidence/` theo quy định dự án.
 
 Ngày ghi nhận: **21/12/2026**. Bốn workbook `Movie_Ticket_Lab04_*.xls` trong thư mục này là bản bàn giao Lab04. Các file mẫu và Lab01/Lab02/Lab03 gốc được giữ nguyên.
