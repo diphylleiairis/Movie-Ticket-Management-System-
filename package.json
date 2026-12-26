@@ -9,6 +9,8 @@
 		"postinstall": "node scripts/install-backend.mjs",
 		"db:build": "docker compose -f compose.dev-db.yaml up -d --wait postgres",
 		"dev:backend": "node scripts/dev-backend.mjs",
+		"backend:snapshot": "node scripts/backend-snapshot.mjs snapshot",
+		"backend:rollback": "node scripts/backend-snapshot.mjs rollback",
 		"dev:demo-data": "node scripts/dev-db/demo-data.mjs",
 		"sepay:webhook": "sepay webhook listen --env sandbox --forward http://127.0.0.1:8080/api/v1/payments/webhooks/sepay",
 		"sepay:simulate": "node scripts/sepay-simulate.mjs",
@@ -16,6 +18,21 @@
 		"lint:frontend": "npm run lint --workspace frontend",
 		"dev:frontend": "npm run dev --workspace frontend",
 		"dev:frontend:local": "npm run dev --workspace frontend -- --mode local-db",
+		"test:backend": "node scripts/test-backend.mjs unit",
+		"test:backend:reports": "node scripts/test-backend.mjs reports",
+		"test:backend:mutation": "node scripts/test-backend.mjs mutation",
+		"test:backend:quality": "npm run test:backend:reports && npm run test:backend:mutation",
+		"test:lab04": "node docs/reports/Lab/Lab04-PerformTestAndReport/run-lab04.mjs",
+		"test:lab01": "node docs/reports/Lab/Lab04-PerformTestAndReport/run-lab04.mjs --only Lab01",
+		"test:lab02": "node docs/reports/Lab/Lab04-PerformTestAndReport/run-lab04.mjs --only Unit",
+		"test:lab03": "node docs/reports/Lab/Lab04-PerformTestAndReport/run-lab04.mjs --only Unit",
+		"test:lab03:reports": "node docs/reports/Lab/Lab03-AutomationTest/run-lab03.mjs reports",
+		"test:lab03:serve": "node docs/reports/Lab/Lab03-AutomationTest/run-lab03.mjs serve",
+		"test:lab03:mutation": "node docs/reports/Lab/Lab03-AutomationTest/run-lab03.mjs mutation",
+		"test:lab04:browser": "node docs/reports/Lab/Lab04-PerformTestAndReport/run-lab04.mjs --only Browser",
+		"test:lab04:pages": "node docs/reports/Lab/Lab04-PerformTestAndReport/run-lab04.mjs --only Pages",
+		"test:lab04:g1": "node docs/reports/Lab/Lab04-PerformTestAndReport/run-lab04.mjs --only G1",
+		"test:reports": "node docs/reports/Lab/Lab04-PerformTestAndReport/run-lab04.mjs --combined",
 		"capture:gui": "node scripts/capture-gui.cjs",
 		"test:frontend": "npm run test --workspace frontend",
 		"test:load:seats": "node tests/test-data/run-g11-booking-load.mjs --k6",
@@ -27,6 +44,8 @@
 		"lucide-react": "^1.49.0"
 	},
 	"devDependencies": {
-		"chrome-remote-interface": "0.32.2"
+		"@babel/parser": "7.29.9",
+		"chrome-remote-interface": "0.32.2",
+		"saxes": "6.0.0"
 	}
 }

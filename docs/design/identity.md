@@ -206,12 +206,11 @@ so the Resend key and sender do not need frontend build variables.
 The API key alone does not configure a sender. No live email is sent by automated tests.
 See [Resend's send email contract](https://resend.com/docs/api-reference/emails/send-email).
 
-Publish both aliases in the Resend account that owns Render's `RESEND_API_KEY`.
-`email-verification` requires a String variable `VERIFICATION_CODE` for the
-six-digit code (including any leading zero) used for registration, resend and
-email changes. Its body should show the code and its ten-minute validity.
-`password-reset` requires String variables `RESET_URL` and `USER_NAME`.
-Resend supplies both email bodies from the published templates.
+For registration, resend and email changes, the backend builds both the
+`text` and `html` bodies with the same six-digit code, including any leading
+zero, and states its ten-minute validity.
+Publish the `password-reset` alias in the Resend account that owns Render's
+`RESEND_API_KEY`. Its String variables are `RESET_URL` and `USER_NAME`.
 
 Identity sends verification and password-reset emails through its `IdentityMail`
 application contract. The Resend adapter has bounded connection/read timeouts,
@@ -249,6 +248,12 @@ redirecting API calls to a generated login form.
 | POST `/logout` | Invalidates session/cookie -> `SIGNED_OUT` |
 | POST `/password-reset` | `{email}` -> `REQUEST_ACCEPTED` for eligible requests; `404 ACCOUNT_NOT_FOUND` if absent; `403 ACCOUNT_UNAVAILABLE` with administrator contact guidance if status is not `ACTIVE` |
 | POST `/password-reset/confirm` | `{token,password}` -> `PASSWORD_RESET`; token expires after thirty minutes and is one-time |
+
+A pending Customer can enter their registration email and password on the sign-in
+page to resume verification. Correct credentials return `403 EMAIL_NOT_VERIFIED`
+with the current registration `challengeId` and no authenticated session. The
+challenge can still be used to request a fresh code after expiry. Login does not
+send a code or reset its expiry and attempt limits.
 
 Active Google-registered Customers may request the same reset link even before
 they have a password. A valid reset creates their first BCrypt password on the

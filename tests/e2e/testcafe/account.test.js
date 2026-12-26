@@ -1,3 +1,4 @@
+import { publicCatalogFixture } from './public-catalog-fixture';
 import { ClientFunction, RequestLogger, RequestMock, Selector } from 'testcafe';
 
 const base = process.env.FRONTEND_URL || 'http://127.0.0.1:5173';
@@ -19,7 +20,7 @@ const mock = RequestMock()
   .onRequestTo({ url: /\/api\/v1\/identity\/profile$/, method: 'post' }).respond({ status: 'PROFILE_UPDATED', user: { ...user, fullName: 'Updated Customer' } }, 200, headers)
   .onRequestTo({ url: /\/api\/v1\/tickets\/mine$/, method: 'get' }).respond({ serverTime, tickets }, 200, headers);
 
-fixture('Account profile and customer tickets').page(base).requestHooks(mock);
+fixture('Account profile and customer tickets').page(base).requestHooks(mock, publicCatalogFixture);
 
 test('User icon opens profile; edits save and verified email stays read-only', async t => {
   await t.resizeWindow(1440, 1000).click(Selector('a[aria-label="Account: Cinema Lover"]'))
@@ -128,4 +129,27 @@ test('Customer profile displays Google link outcomes and retry action', async t 
     .expect(Selector('[role="alert"]').withText('already linked').exists).ok()
     .navigateTo(`${base}/account?googleLinkError=invalid_state_parameter`)
     .expect(Selector('[role="alert"]').withText('cancelled, expired').exists).ok();
+});
+
+test('TC-02-01', async t => {
+  await t.navigateTo(base + '/account');
+  for (const width of [1440, 375]) {
+    await t.resizeWindow(width, 900);
+    for (const [id, value] of [['name', user.fullName], ['phone', user.phone], ['email', user.email]]) {
+      const input = Selector('#profile-' + id);
+      await t.expect(input.visible).ok().expect(input.value).eql(value)
+        .expect(input.getBoundingClientRectProperty('left')).gte(0).expect(input.getBoundingClientRectProperty('right')).lte(width);
+    }
+    await t.expect(Selector('#profile-email').hasAttribute('readonly')).ok();
+  }
+});
+
+test('TC-02-03', async t => {
+  const name = Selector('#profile-name');
+  await t.navigateTo(base + '/account').expect(name.value).eql(user.fullName)
+    .selectText(name).pressKey('delete').expect(name.value).eql('')
+    .expect(Selector('button').withText('SAVE CHANGES').hasAttribute('disabled')).ok()
+    .expect(ClientFunction(() => document.querySelector('#profile-name').validity.valueMissing)()).ok();
+  await ClientFunction(() => location.reload())();
+  await t.expect(name.value).eql(user.fullName);
 });

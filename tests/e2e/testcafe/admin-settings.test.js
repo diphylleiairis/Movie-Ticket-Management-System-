@@ -1,3 +1,4 @@
+import { publicCatalogFixture } from './public-catalog-fixture';
 import { ClientFunction, RequestLogger, RequestMock, Selector } from 'testcafe';
 
 const base = process.env.FRONTEND_URL || 'http://127.0.0.1:5173';
@@ -30,7 +31,7 @@ const writes = RequestLogger({ url: endpoint, method: 'put' }, { logRequestHeade
 const save = Selector('button').withExactText('Save settings');
 const field = key => Selector(`#settings-${key}`);
 async function replace(t, key, value) { await t.selectText(field(key)).typeText(field(key), value, { replace: true }); }
-fixture('G1 Admin settings (mock API)').page(base).beforeEach(() => {
+fixture('G1 Admin settings (mock API)').page(base).requestHooks(publicCatalogFixture).beforeEach(() => {
   current = { version: 1, maxSeats: 10, holdMinutes: 10, bufferMinutes: 15, refundMinutes: 180, changedAt: '2026-11-19T00:00:00Z', changedBy: null };
   unavailable = false; writes.clear();
 });
@@ -97,3 +98,31 @@ for (const role of ['CUSTOMER', 'CINEMA_STAFF']) test.requestHooks(session(role)
   await t.navigateTo(base + '/admin/settings').expect(Selector('.error-page-code').innerText).eql('403')
     .expect(writes.count(() => true)).eql(0);
 });
+
+test.requestHooks(session(), extras, api, writes)('TC-3.12-01', async t => {
+  const values = { maxSeats: '12', holdMinutes: '5', bufferMinutes: '7', refundMinutes: '90' };
+  await t.navigateTo(base + '/admin/settings');
+  for (const width of [1440, 375]) {
+    await t.resizeWindow(width, 900);
+    for (const key of Object.keys(values)) {
+      await t.expect(field(key).visible).ok().expect(field(key).getBoundingClientRectProperty('left')).gte(0)
+        .expect(field(key).getBoundingClientRectProperty('right')).lte(width);
+    }
+  }
+  for (const [key, value] of Object.entries(values)) await replace(t, key, value);
+  await t.click(save).expect(Selector('[role="status"]').innerText).contains('version 2');
+  await ClientFunction(() => location.reload())();
+  for (const [key, value] of Object.entries(values)) await t.expect(field(key).value).eql(value);
+});
+
+for (const [id, key, value] of [['TC-3.12-02', 'holdMinutes', '0'], ['TC-3.12-03', 'maxSeats', '-1']]) {
+  test.requestHooks(session(), extras, api, writes)(id, async t => {
+    await t.navigateTo(base + '/admin/settings');
+    await replace(t, key, value);
+    await t.click(save).expect(Selector('[role="alert"]').innerText).contains('positive whole number')
+      .expect(field(key).value).eql(value).expect(writes.count(() => true)).eql(0);
+    await ClientFunction(() => location.reload())();
+    await t.expect(field('maxSeats').value).eql('10').expect(field('holdMinutes').value).eql('10')
+      .expect(field('bufferMinutes').value).eql('15').expect(field('refundMinutes').value).eql('180');
+  });
+}

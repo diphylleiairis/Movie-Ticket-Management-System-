@@ -6,6 +6,79 @@
       "testName": "TC-3.3-05 search with no matching movie",
       "level": "browser-ui-mock-api",
       "claim": "Catalog starts with one synthetic movie; an unmatched search shows the empty result and no movie card."
+    },
+    "TC-02-01": {
+      "suite": "account",
+      "testName": "TC-02-01",
+      "level": "browser-ui-mock-api"
+    },
+    "TC-02-03": {
+      "suite": "account",
+      "testName": "TC-02-03",
+      "level": "browser-ui-mock-api"
+    },
+    "TC-02-08": {
+      "suite": "email-change",
+      "testName": "TC-02-08",
+      "level": "browser-ui-mock-api"
+    },
+    "TC-02-09": {
+      "suite": "email-change",
+      "testName": "TC-02-09",
+      "level": "browser-ui-mock-api"
+    },
+    "TC-3.6-02": {
+      "suite": "public-showtimes",
+      "testName": "TC-3.6-02",
+      "level": "browser-ui-mock-api"
+    },
+    "TC-3.6-03": {
+      "suite": "public-showtimes",
+      "testName": "TC-3.6-03",
+      "level": "browser-ui-mock-api"
+    },
+    "TC-3.6-05": {
+      "suite": "booking-settings",
+      "testName": "TC-3.6-05",
+      "level": "browser-ui-mock-api"
+    },
+    "TC-3.12-01": {
+      "suite": "admin-settings",
+      "testName": "TC-3.12-01",
+      "level": "browser-ui-mock-api"
+    },
+    "TC-3.12-02": {
+      "suite": "admin-settings",
+      "testName": "TC-3.12-02",
+      "level": "browser-ui-mock-api"
+    },
+    "TC-3.12-03": {
+      "suite": "admin-settings",
+      "testName": "TC-3.12-03",
+      "level": "browser-ui-mock-api"
+    },
+    "TC-3.1-19": {
+      "suite": "staff-check-in",
+      "testName": "TC-3.1-19",
+      "level": "browser-ui-mock-api"
+    },
+    "TC-3.7-01": {
+      "suite": "booking-layout",
+      "testName": "TC-3.7-01",
+      "level": "browser-ui-mock-api"
     }
-  }
+  },
+  "sql": [
+    "TC-3.5-04",
+    "TC-3.9-02",
+    "TC-3.9-03",
+    "TC-3.9-05",
+    "TC-3.9-06",
+    "TC-3.9-07",
+    "TC-3.9-08",
+    "TC-3.9-09",
+    "TC-3.11-03",
+    "TC-3.11-04",
+    "TC-3.11-05"
+  ]
 }

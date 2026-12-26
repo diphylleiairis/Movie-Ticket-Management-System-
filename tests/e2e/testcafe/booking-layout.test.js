@@ -109,3 +109,20 @@ for(const [name,path] of [['showtimes',`/movie-showtime?movie=${movieId}&on=2037
   await scrollToEnd();await t.expect(bottomVisible()).ok('Actions at the end of the page remain inaccessible');
  });
 }
+
+test('TC-3.7-01', async t => {
+  await t.navigateTo(base + '/ticket-checkout?booking=' + bookingId);
+  const panel = Selector('.live-checkout-summary');
+  for (const width of [1440, 375]) {
+    await t.resizeWindow(width, 900);
+    for (let view = 0; view < 2; view++) {
+      if (view) await ClientFunction(() => location.reload())();
+      await t.expect(panel.innerText).contains('A1, A2')
+        .expect(Selector('.live-checkout-total dd').innerText).match(/200[., ]?000/)
+        .expect(Selector('.live-checkout-payment').visible).ok()
+        .expect(panel.getBoundingClientRectProperty('left')).gte(0)
+        .expect(panel.getBoundingClientRectProperty('right')).lte(width)
+        .expect(ClientFunction(() => new URLSearchParams(location.search).get('booking'))()).eql(bookingId);
+    }
+  }
+});

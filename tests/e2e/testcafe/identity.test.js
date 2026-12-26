@@ -37,12 +37,16 @@ const pasteVerificationCode = ClientFunction(code => {
   document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
 });
 
-async function register(t, email, paste = false) {
+async function startRegistration(t, email) {
   await t.navigateTo(`${base}/register`)
     .typeText('#full-name', 'Browser Customer').typeText('#auth-email', email)
     .typeText('#auth-password', 'Password123').typeText('#confirm-password', 'Password123')
     .click(Selector('input[type="checkbox"]')).click(submit)
     .expect(Selector('#verification-digit-1').exists).ok();
+}
+
+async function register(t, email, paste = false) {
+  await startRegistration(t, email);
   const response = await t.request(`http://127.0.0.1:19090/mail?email=${encodeURIComponent(email)}`);
   const code = response.body.code;
   await t.expect(code).match(/^[0-9]{6}$/);
@@ -57,6 +61,24 @@ async function register(t, email, paste = false) {
   }
   await t.expect(Selector('.auth-completed').exists).ok();
 }
+
+test('Pending Customer can return from home to the existing verification code', async t => {
+  const email = uniqueEmail();
+  await startRegistration(t, email);
+  await t.navigateTo(`${base}/`)
+    .click(Selector('a[aria-label="Sign in to your account"]'))
+    .typeText('#auth-email', email).typeText('#auth-password', 'Password123').click(submit)
+    .expect(Selector('#verification-digit-1').exists).ok();
+  await t.expect((await sessionUser()).status).eql(401);
+  const { body } = await t.request(`http://127.0.0.1:19090/mail?email=${encodeURIComponent(email)}`);
+  await t.click('#verification-digit-1');
+  await pasteVerificationCode(body.code);
+  await t.click(Selector('button').withText('VERIFY EMAIL'))
+    .expect(Selector('.auth-completed').exists).ok()
+    .click(Selector('a').withText('BACK TO SIGN IN'))
+    .typeText('#auth-password', 'Password123').click(submit)
+    .expect(location()).eql(`${base}/`);
+});
 
 async function approveGoogle(t, email, verified = true) {
   await t.expect(Selector('#fixture-email').exists).ok()

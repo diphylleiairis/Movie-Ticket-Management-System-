@@ -2,9 +2,10 @@ import { spawn, execFileSync } from 'node:child_process';
 import { mkdir, open, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { prepareTestCafeRuntime } from './testcafe-runtime.mjs';
+import { prepareTestCafeRuntime, takeBrowserOverride, selectedTest } from './testcafe-runtime.mjs';
 
 
+const browser = takeBrowserOverride() ?? (process.env.PAGE_TEST_BROWSER || 'chrome:headless');
 await prepareTestCafeRuntime();
 const { default: createTestCafe } = await import('testcafe');
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -73,8 +74,8 @@ try {
   await ready('http://127.0.0.1:15180/',frontend);
   process.env.FRONTEND_URL='http://127.0.0.1:15180';
   cafe=await createTestCafe('127.0.0.1');
-  const failures=await cafe.createRunner().src(join(root,'tests/e2e/testcafe/g5-live.test.js'))
-    .browsers(process.env.PAGE_TEST_BROWSER || 'chrome:headless').reporter([{name:'spec'},{name:'json',output:join(output,'testcafe-results.json')}])
+  const failures=await cafe.createRunner().filter(selectedTest).src(join(root,'tests/e2e/testcafe/g5-live.test.js'))
+    .browsers(browser).reporter([{name:'spec'},{name:'json',output:join(output,'testcafe-results.json')}])
     .screenshots({path:output,takeOnFails:true}).run({disableNativeAutomation:true,browserInitTimeout:30000});
   if(!failures){
    const state=command('g5_browser_tests',`select json_build_object('bookings',count(*),'held',count(*) filter(where b.status='HELD'),'cancelled',count(*) filter(where b.status='CANCELLED'),'consistent',bool_and((b.status='HELD' and b.seat_count=(select count(*) from movie_app.showtime_seats ss where ss.booking_id=b.id and ss.state='HELD')) or (b.status='CANCELLED' and not exists(select 1 from movie_app.showtime_seats ss where ss.booking_id=b.id)))) from movie_app.bookings b join movie_app.showtimes s on s.id=b.showtime_id join movie_app.movies m on m.id=s.movie_id where m.slug='g5-${run}'`);

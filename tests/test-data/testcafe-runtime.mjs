@@ -4,6 +4,23 @@ import { fileURLToPath } from 'node:url';
 
 let preparation;
 
+const selection = process.env.TESTCAFE_SELECTION && new RegExp(process.env.TESTCAFE_SELECTION);
+export function selectedTest(name) {
+  return !selection || selection.test(name);
+}
+
+export function takeBrowserOverride() {
+  const index = process.argv.indexOf('--browser', 2);
+  if (index === -1) return undefined;
+
+  const value = process.argv[index + 1];
+  if (value !== 'true' && value !== 'false') {
+    throw new Error('Use --browser true to show Chrome or --browser false to run headless.');
+  }
+  process.argv.splice(index, 2);
+  return value === 'true' ? 'chrome' : 'chrome:headless';
+}
+
 // Call before importing TestCafe: it captures os.tmpdir() during module loading.
 export function prepareTestCafeRuntime() {
   preparation ??= (async () => {

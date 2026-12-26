@@ -893,6 +893,17 @@ class G6IntegrationTests {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(path+"/latest").with(principal(customer("other"))))
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isNotFound());
     }
+    @Test void lab01ExpiredHoldRejectsPaymentRetry() {
+        UUID booking = hold();
+        var first = payments.start(actor, booking, UUID.randomUUID(), "FAKE");
+        outcomes.put(first.id(), evidence(first, "FAILED"));
+        payments.reconcile(first.id());
+        age(booking);
+        assertThrows(SeatHolds.Conflict.class, () -> payments.start(actor, booking, UUID.randomUUID(), "FAKE"));
+        assertEquals(1, creates.get());
+        assertEquals(0, jdbc.queryForObject("select count(*) from movie_app.payment_attempts where is_active", Integer.class));
+    }
+
     @Test void failedRetryUsesNewAttemptAndSameOriginalDeadline(){
         UUID booking=hold(),key=UUID.randomUUID();var first=payments.start(actor,booking,key,"FAKE");
         var original=holds.read(actor,booking).hold();

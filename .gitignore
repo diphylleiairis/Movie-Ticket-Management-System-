@@ -16,7 +16,10 @@
 
 # IDE and local environment files
 .idea/
-.vscode/
+.vscode/*
+!.vscode/settings.json
+/tests/e2e/*/tempCodeRunnerFile.js
+**/src/test/java/**/tempCodeRunnerFile.java
 *.user
 *.suo
 *.swp

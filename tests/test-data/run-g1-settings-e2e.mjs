@@ -2,8 +2,9 @@ import { spawn, execFileSync } from 'node:child_process';
 import { mkdir, open, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { prepareTestCafeRuntime } from './testcafe-runtime.mjs';
+import { prepareTestCafeRuntime, takeBrowserOverride, selectedTest } from './testcafe-runtime.mjs';
 
+const browser = takeBrowserOverride() ?? (process.env.PAGE_TEST_BROWSER || 'chrome:headless');
 await prepareTestCafeRuntime();
 const { default: createTestCafe } = await import('testcafe');
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -52,8 +53,9 @@ try {
   await ready('http://127.0.0.1:15176/',frontend);
   process.env.FRONTEND_URL='http://127.0.0.1:15176';
   cafe=await createTestCafe('127.0.0.1');
-  const failures=await cafe.createRunner().src(join(root,'tests/e2e/testcafe/admin-settings-live.test.js'))
-    .browsers(process.env.PAGE_TEST_BROWSER || 'chrome:headless').reporter('spec')
+  const failures=await cafe.createRunner().filter(selectedTest).src(join(root,'tests/e2e/testcafe/admin-settings-live.test.js'))
+    .browsers(browser).reporter(process.env.LAB04_TESTCAFE_REPORT
+      ? [{ name: 'spec' }, { name: 'json', output: process.env.LAB04_TESTCAFE_REPORT }] : 'spec')
     .screenshots({path:output,takeOnFails:true}).run({disableNativeAutomation:true,browserInitTimeout:30000});
   process.exitCode=failures?1:0;
 } catch(error) { console.error(error); process.exitCode=1; }

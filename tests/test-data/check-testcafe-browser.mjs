@@ -1,7 +1,8 @@
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
-import { prepareTestCafeRuntime } from './testcafe-runtime.mjs';
+import { prepareTestCafeRuntime, takeBrowserOverride, selectedTest } from './testcafe-runtime.mjs';
 
+const browser = takeBrowserOverride() ?? (process.env.IDENTITY_TEST_BROWSER || 'chrome:headless');
 await prepareTestCafeRuntime();
 const { default: createTestCafe } = await import('testcafe');
 const server = createServer((request, response) => {
@@ -14,9 +15,10 @@ let cafe;
 let failed = true;
 try {
   cafe = await createTestCafe({ hostname: '127.0.0.1' });
-  const failures = await cafe.createRunner()
+  const failures = await cafe.createRunner().filter(selectedTest)
     .src(fileURLToPath(new URL('../e2e/browser-startup/connection.test.js', import.meta.url)))
-    .browsers(process.env.IDENTITY_TEST_BROWSER || 'chrome:headless').reporter('spec')
+    .browsers(browser).reporter(process.env.LAB04_TESTCAFE_REPORT
+      ? [{ name: 'spec' }, { name: 'json', output: process.env.LAB04_TESTCAFE_REPORT }] : 'spec')
     .run({ disableNativeAutomation: true, browserInitTimeout: 30000 });
   failed = failures > 0;
 } catch (error) {

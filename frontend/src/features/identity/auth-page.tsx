@@ -168,6 +168,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
 	const [formCompleted, setCompleted] = useState(false);
 	const completed = formCompleted || (confirmingReset && !resetToken && location.state?.passwordReset === true);
 	const [challengeId, setChallengeId] = useState<string | null>(null);
+	const registrationVerification = registration || challengeId !== null;
 	const [codeDigits, setCodeDigits] = useState<string[]>(Array(6).fill(""));
 	const [verificationAction, setVerificationAction] = useState<
 		"verify" | "resend" | null
@@ -235,6 +236,10 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
 				const result = await signIn(email.trim(), password, rememberMe);
 				if (!active.current) return;
 				setPassword("");
+				if (result.code === "EMAIL_NOT_VERIFIED" && typeof result.challengeId === "string") {
+					setChallengeId(result.challengeId);
+					return;
+				}
 				if (linkGoogleAfterLogin) {
 					startSocialAuth("google", "link", returnTo);
 					return;
@@ -316,6 +321,13 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
 			);
 		}
 	};
+	const resetVerificationView = () => {
+		setChallengeId(null);
+		setCodeDigits(Array(6).fill(""));
+		setVerificationNotice("");
+		setError("");
+		setCompleted(false);
+	};
 
 	return (
 		<section
@@ -330,11 +342,11 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
 			</span>
 			<h1 id="auth-title">
 				{completed
-					? registration
+					? registrationVerification
 						? "Email verified"
 						: confirmingReset ? "Password changed"
 						: "Check your inbox"
-					: registration && challengeId
+					: challengeId
 						? "Verify your email"
 						: registration
 							? "Create your account"
@@ -343,13 +355,13 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
 								? "Forgot your password?"
 								: "Welcome back"}
 			</h1>
-			{registration && challengeId && !completed ? (
+			{challengeId && !completed ? (
 				<div
 					className="auth-verification-panel [&_.auth-intro]:[overflow-wrap:anywhere] [&_.auth-submit:disabled]:cursor-not-allowed
 					[&_form[aria-busy=true]_.auth-submit:disabled]:cursor-wait"
 				>
 					<p className="auth-intro m-[0_0_20px] text-[#80796f] text-[14px] leading-[1.6]">
-						We sent a verification code to <strong>{email.trim()}</strong>.
+						Enter the code sent to <strong>{email.trim()}</strong>. If it expired or didn’t arrive, request a new code below.
 					</p>
 					{verificationNotice && (
 						<p
@@ -420,7 +432,9 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
 						[&_a:hover]:underline [&_a:hover]:underline-offset-[2px] m-[20px_0_0] text-[#80796f] text-[13px] text-center
 						leading-[1.5]"
 					>
-						<Link to={authPagePath("login", returnTo)}>Back to sign in</Link>
+						<Link to={authPagePath("login", returnTo)} onClick={resetVerificationView}>
+							Back to sign in
+						</Link>
 					</p>
 				</div>
 			) : completed ? (
@@ -430,13 +444,13 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
 					[&_small]:gap-[7px] [&_small]:text-[#77716a] [&_small]:text-[12px] [&_small]:leading-[1.5]"
 					role="status"
 				>
-					{registration || confirmingReset ? (
+					{registrationVerification || confirmingReset ? (
 						<CheckCircle2 size={36} aria-hidden="true" />
 					) : (
 						<Mail size={36} aria-hidden="true" />
 					)}
 					<p>
-						{registration
+						{registrationVerification
 							? `Your email ${email.trim()} has been verified. You can now sign in to your account.`
 							: confirmingReset
 								? "Your password has been changed. Sign in with your new password."
@@ -447,10 +461,11 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
 						bg-[var(--auth-gold)] text-[#171717] text-[12px] font-semibold no-underline
 						[&:hover:not(:disabled)]:bg-[#d9a326] disabled:cursor-wait disabled:opacity-[.65]"
 						to={authPagePath("login", returnTo)}
+						onClick={resetVerificationView}
 					>
 						BACK TO SIGN IN <ArrowRight size={16} aria-hidden="true" />
 					</Link>
-					{registration && (
+					{registrationVerification && (
 						<small>
 							<CheckCircle2 size={14} aria-hidden="true" />
 							Your email was successfully verified.

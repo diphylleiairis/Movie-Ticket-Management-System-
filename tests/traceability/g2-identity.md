@@ -1,5 +1,15 @@
 # G2 Identity regression evidence
 
+## Registration verification follow-up (2026-12-22)
+
+- ID-T23 passed in `IdentityIntegrationTests` on isolated PostgreSQL and in
+  `identity.test.js` with the real backend and local provider fixtures.
+- ID-T24 passed in `ResendIdentityMailTests` with the loopback HTTP fixture.
+- The focused backend run passed 63 tests, and the Identity TestCafe run
+  passed 14 tests. Deployed Resend delivery was not exercised.
+
+## G2.8 baseline
+
 Execution: 2026-11-25, G2.8 on top of `5103651` (G2.7). Final commit is identified
 by `git log --grep=G2.8`; generated logs/screenshots remain under ignored `artifacts/`.
 Requirements: SRS ID-01-05, BM01-06, QD01-15, UC01-10; ADR 0006/0011/0019.

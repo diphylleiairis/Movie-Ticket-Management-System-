@@ -2,6 +2,33 @@
 
 Place repeatable setup, test, data-seeding, and maintenance scripts here.
 
+## Snapshot and roll back the local backend
+
+Run these commands from the repository root with Docker Desktop running:
+
+```powershell
+npm.cmd run backend:snapshot
+npm.cmd run backend:snapshot -- --build
+npm.cmd run backend:rollback
+npm.cmd run backend:rollback -- <snapshot-id>
+```
+
+The snapshot command saves the image used by the existing local Compose backend
+container, even if it is stopped. If the container does not exist, it saves the
+local backend image if available. Pass `--build` to snapshot the current source
+under a dedicated image tag without restarting the backend. Use it when the
+container's original image is unavailable. Copy the snapshot ID printed by the command.
+Archives are stored under `artifacts/backend-snapshots/`.
+
+Rollback defaults to the newest completed archive by snapshot ID. Pass an ID
+to select a specific archive. Rollback loads the archive, starts the existing
+local PostgreSQL container if necessary, and waits for the backend health check
+after switching the backend image. It uses the current local Compose
+configuration and database volume.
+Use a snapshot compatible with the current database schema. Keep the archive
+if you need to roll back after cleaning Docker images. To return to the backend
+built from the current source, run `npm.cmd run dev:backend`.
+
 ## Capture GUI illustrations
 
 `capture-gui.cjs` captures the routes listed in the script at a 1440 × 900
