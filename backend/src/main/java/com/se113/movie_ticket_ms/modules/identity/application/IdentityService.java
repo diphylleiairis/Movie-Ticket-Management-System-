@@ -61,7 +61,13 @@ public class IdentityService {
             throw new IdentityException(401, "INVALID_CREDENTIALS", "The email or password is incorrect.");
         if ("SUSPENSE".equals(account.status()))
             throw new IdentityException(403, "ACCOUNT_SUSPENDED", "This account is suspended. Please contact an administrator.");
-        if (!account.active()) throw new IdentityException(403, "EMAIL_NOT_VERIFIED", "Verify your email before signing in.");
+        if (!account.active()) {
+            if ("CUSTOMER".equals(account.role()) && "PENDING_VERIFICATION".equals(account.status())) {
+                var challenge = accounts.pendingRegistrationChallenge(account.id(), account.email());
+                if (challenge.isPresent()) throw new IdentityException.VerificationRequired(challenge.get());
+            }
+            throw new IdentityException(403, "EMAIL_NOT_VERIFIED", "Verify your email before signing in.");
+        }
         return account;
     }
 

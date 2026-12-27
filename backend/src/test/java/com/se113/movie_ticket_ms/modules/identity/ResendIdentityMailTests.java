@@ -61,13 +61,9 @@ class ResendIdentityMailTests {
         assertEquals("application/json", contentType.get());
         assertEquals("Cinema <noreply@example.test>", message.get().get("from").asText());
         assertEquals("customer@example.test", message.get().get("to").get(0).asText());
-        var template = message.get().path("template");
-        assertEquals("email-verification", template.path("id").asText());
-        var code = template.path("variables").path("VERIFICATION_CODE");
-        assertTrue(code.isString());
-        assertEquals("012345", code.asText());
-        assertFalse(message.get().has("text"));
-        assertFalse(message.get().has("html"));
+        assertTrue(message.get().path("text").asText().contains("Verification code: 012345"));
+        assertTrue(message.get().path("html").asText().contains("<strong>012345</strong>"));
+        assertFalse(message.get().has("template"));
         assertFalse(message.get().has("react"));
     }
 

@@ -27,13 +27,12 @@ export async function startIdentityFixture() {
           res.writeHead(422); return res.end();
         }
         const { id, variables } = message.template ?? {};
-        if (['text', 'html', 'react'].some(key => key in message)) {
-          res.writeHead(422); return res.end();
-        }
-        if (id === 'email-verification' && typeof variables?.VERIFICATION_CODE === 'string'
-          && /^[0-9]{6}$/.test(variables.VERIFICATION_CODE)) {
-          for (const email of message.to) inbox.set(email, variables.VERIFICATION_CODE);
-        } else if (id === 'password-reset' && typeof variables?.USER_NAME === 'string' && variables.USER_NAME
+        const code = typeof message.text === 'string' && /^Verification code: ([0-9]{6})\n/.exec(message.text)?.[1];
+        if (!('template' in message) && code && typeof message.html === 'string'
+          && message.html.includes(`<strong>${code}</strong>`)) {
+          for (const email of message.to) inbox.set(email, code);
+        } else if (id === 'password-reset' && !['text', 'html', 'react'].some(key => key in message)
+          && typeof variables?.USER_NAME === 'string' && variables.USER_NAME
           && typeof variables.RESET_URL === 'string'
           && /^http:\/\/127\.0\.0\.1:15173\/reset-password#token=[A-Za-z0-9_-]+$/.test(variables.RESET_URL)) {
           for (const email of message.to) resetLinks.set(email, variables.RESET_URL);

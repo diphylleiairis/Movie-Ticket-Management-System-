@@ -75,8 +75,13 @@ async function confirm(f,b,{cash=false,live=false,fx=false}={}) {
 }
 async function refund(f,b,seats,key) {return (await one(`SELECT movie_app.request_customer_refund($1,$2,$3,$4::uuid[],'Fixture reason') id`,[f.customer,b.id,key,seats])).id;}
 async function readSql(name){return readFile('backend/src/main/resources/db/migration/'+name,'utf8');}
+const labOutput = process.env.LAB01_SQL_REPORT;
 try {
   for(const name of migrationNames) await check('apply '+name,async()=>db.exec(await readSql(name)));
+  if (labOutput) {
+    const { runLabSql } = await import('./lab01-sql.mjs');
+    await runLabSql({db, one, fixture, hold, confirm, refund, results});
+  } else {
   const f=await fixture();
   await check('G3 archived Movie rejects new REMOVED Showtime without Hall side effects',async()=>{
     const movie=(await one(`insert into movie_app.movies(slug,title,description,duration_minutes,age_rating,poster_url,status)
@@ -501,12 +506,13 @@ try {
       assert.deepEqual(await one('SELECT * FROM movie_app.bookings WHERE id=$1',[original.id]),captured);
     } finally {await db.close();db=primary;}
   });
-  console.log('All',results.length,'checks passed. No live database/provider was contacted.');
+  }
+  if (!process.exitCode) console.log('All',results.length,'checks passed. No live database/provider was contacted.');
 } catch(e) {
   results.push({name:'FAILED',status:'FAIL',message:e.message,detail:e.detail,where:e.where});
   console.error(e.message,e.detail??'',e.where??'');process.exitCode=1;
 } finally {
   await mkdir('artifacts/schema-validation',{recursive:true});
-  await writeFile('artifacts/schema-validation/results.json',JSON.stringify({engine:'PGlite isolated PostgreSQL',results,nativeConcurrencyTested:false},null,2));
+  await writeFile(labOutput || 'artifacts/schema-validation/results.json',JSON.stringify({engine:'PGlite isolated PostgreSQL',results,nativeConcurrencyTested:false},null,2));
   await db.close();
 }

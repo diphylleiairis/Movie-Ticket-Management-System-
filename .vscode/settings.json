@@ -1,0 +1,9 @@
+{
+  "code-runner.ignoreSelection": false,
+  "code-runner.saveFileBeforeRun": true,
+  "code-runner.executorMapByGlob": {
+    "*Tests.java": "node \"$workspaceRoot/scripts/run-junit-selection.mjs\" $fullFileName",
+    "*Test.java": "node \"$workspaceRoot/scripts/run-junit-selection.mjs\" $fullFileName",
+    "*.test.js": "node \"$workspaceRoot/scripts/run-testcafe-selection.mjs\" $fullFileName"
+  }
+}

@@ -111,6 +111,21 @@ Frontend: `http://localhost:5173`; backend: `http://localhost:8080`. Google OAut
 
 ## Kiểm thử
 
+### Backend với JUnit, Allure Report, JaCoCo và PIT
+
+Chạy từ thư mục gốc với JDK 21. Đặt `JAVA_HOME` nếu terminal đang dùng Java khác.
+
+```powershell
+npm.cmd run test:backend             # JUnit unit và security
+npm.cmd run test:backend:reports     # JUnit + Allure Report + JaCoCo
+npm.cmd run test:backend:mutation    # PIT mutation testing
+npm.cmd run test:backend:quality     # Chạy cả reports và mutation
+```
+
+Các lệnh trên dùng Maven Wrapper và chạy bộ test backend không cần PostgreSQL.
+Báo cáo nằm tại `artifacts/backend-test-reports/` trong các thư mục `allure/`,
+`jacoco/` và `pit/`. [Hướng dẫn xem báo cáo và chạy test tích hợp](docs/setup/running-tests.md#backend-test-reports)
+
 ### Frontend với Vitest và React Testing Library
 
 Từ thư mục gốc, cài dependency bằng `npm.cmd install` nếu chưa cài, rồi chạy:
@@ -151,6 +166,8 @@ npm.cmd run test:e2e:browser
 npm.cmd run test:e2e:pages
 npm.cmd run test:e2e:identity
 ```
+
+Thêm `-- --browser true` vào bất kỳ lệnh E2E nào ở trên để xem Chrome chạy.
 
 `test:e2e:browser` kiểm tra trình duyệt cho TestCafe. `test:e2e:pages` chạy các
 bộ kiểm thử giao diện. `test:e2e:identity` kiểm thử luồng tài khoản và cần môi

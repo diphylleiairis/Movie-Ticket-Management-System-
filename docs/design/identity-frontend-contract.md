@@ -42,6 +42,11 @@ The frontend includes cookies on requests. It first fetches `GET /csrf`, expecti
 
 Endpoint paths are relative to the configured API base. Responses must be JSON. Registration and resend responses must include a nonempty opaque `challengeId` identifying the server's pending registration verification. They send a six-digit code to the registration email. The frontend retains the challenge only in memory and clears passwords after registration succeeds.
 
+From the homepage, choose **Sign in** and enter the registration credentials to
+resume a pending registration. A `403 EMAIL_NOT_VERIFIED` response with an
+opaque `challengeId` opens the same code entry and resend controls and clears
+the password. After successful verification, return to the sign-in form.
+
 Registration success opens six numeric input boxes with automatic focus advancement, Backspace/arrow navigation, full-code paste/autofill, a Verify Email action, and Resend Code. Verify is enabled only when all six digits are entered. Sending and verifying cannot run concurrently. A successful resend replaces the in-memory challenge and clears the old code entry. Only an `EMAIL_VERIFIED` response shows verified-account confirmation and a link to sign in; the frontend never signs the customer in automatically or activates an account from a local code comparison.
 
 Error responses may include `code: "EMAIL_NOT_VERIFIED"`, `INVALID_VERIFICATION_CODE`, or `EXPIRED_VERIFICATION_CODE`; 401, 409, and 429 map to credential, duplicate-email, and retry-limit messages. The backend owns delivery, code expiration, request limits, challenge-to-account binding, and activation. Per the owner decision on 2026-10-20, reset requests return `404 ACCOUNT_NOT_FOUND` for a missing account and `403 ACCOUNT_UNAVAILABLE` with administrator contact guidance when account status is not `ACTIVE`.

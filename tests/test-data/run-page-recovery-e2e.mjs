@@ -1,6 +1,8 @@
 import { fileURLToPath } from 'node:url';
-import { prepareTestCafeRuntime } from './testcafe-runtime.mjs';
+import { prepareTestCafeRuntime, takeBrowserOverride, selectedTest } from './testcafe-runtime.mjs';
 
+const names = process.env.PAGE_TEST_NAMES && new Set(JSON.parse(process.env.PAGE_TEST_NAMES));
+const browser = takeBrowserOverride() ?? (process.env.PAGE_TEST_BROWSER || 'chrome:headless');
 await prepareTestCafeRuntime();
 const { createServer } = await import('vite');
 const { default: createTestCafe } = await import('testcafe');
@@ -18,8 +20,8 @@ try {
   cafe = await createTestCafe({ hostname: '127.0.0.1' });
   const failures = await cafe.createRunner()
     .src((process.env.PAGE_TEST_SUITES?.split(',') || ['page-recovery', 'booking-layout', 'account', 'email-change', 'account-session', 'admin-dashboard', 'admin-movies', 'booking-settings', 'admin-settings', 'staff-check-in']).map(name => fileURLToPath(new URL(`../e2e/testcafe/${name}.test.js`, import.meta.url))))
-    .filter(testName => !process.env.PAGE_TEST_NAME || testName.includes(process.env.PAGE_TEST_NAME))
-    .browsers(process.env.PAGE_TEST_BROWSER || 'chrome:headless').reporter(process.env.PAGE_TEST_REPORT
+    .filter(testName => selectedTest(testName) && (names ? names.has(testName) : !process.env.PAGE_TEST_NAME || testName.includes(process.env.PAGE_TEST_NAME)))
+    .browsers(browser).reporter(process.env.PAGE_TEST_REPORT
       ? [{name:'spec'},{name:'json',output:process.env.PAGE_TEST_REPORT}] : 'spec')
     .screenshots({
       path: fileURLToPath(new URL('../../artifacts/page-recovery-e2e/', import.meta.url)),

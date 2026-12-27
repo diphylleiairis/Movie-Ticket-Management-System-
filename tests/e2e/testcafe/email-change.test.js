@@ -1,3 +1,4 @@
+import { publicCatalogFixture } from './public-catalog-fixture';
 import { ClientFunction, RequestLogger, RequestMock, Selector } from 'testcafe';
 
 const base = process.env.FRONTEND_URL || 'http://127.0.0.1:5173';
@@ -42,7 +43,7 @@ async function code(t, value) {
   for (let i = 0; i < 6; i++) await t.typeText(`#verification-digit-${i + 1}`, value[i], { replace: true });
 }
 
-fixture('Email change UI failure recovery').page(`${base}/account`).requestHooks(mock, requests)
+fixture('Email change UI failure recovery').page(`${base}/account`).requestHooks(mock, requests, publicCatalogFixture)
   .beforeEach(() => { failRequest = false; confirmed = false; resendCalls = 0; confirmCalls = 0; requests.clear(); });
 
 test('Failed dispatch keeps the old email and offers a retry without claiming sent success', async t => {
@@ -81,3 +82,12 @@ test('Wrong, expired and resend errors preserve identity; confirmation retry kee
     .expect(confirmations.every(r => r.request.headers['x-csrf-token'] === 'email-test-csrf')).ok()
     .expect(ClientFunction(() => location.pathname)()).eql('/account');
 });
+
+for (const [id, digits, error] of [['TC-02-08', '000000', 'incorrect'], ['TC-02-09', '111111', 'expired']]) {
+  test(id, async t => {
+    await t.typeText('#new-email', 'new@example.test').click(button('Send email change code'));
+    await code(t, digits);
+    await t.click(button('Verify new email')).expect(section.find('[role="alert"]').innerText).contains(error)
+      .expect(Selector('#profile-email').value).eql(user.email);
+  });
+}

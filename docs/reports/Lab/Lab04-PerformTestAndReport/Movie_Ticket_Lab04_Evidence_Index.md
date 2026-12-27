@@ -1,5 +1,18 @@
 # Lab04 — Movie Ticket: nguồn và kết quả thực thi
 
+## Kết quả cập nhật ngày 24/12/2026
+
+| Workbook | Pass | Fail | Untested | Tổng |
+| --- | ---: | ---: | ---: | ---: |
+| Lab02 v1.2 và Lab04 Unit, mỗi bản | 58 | 0 | 0 | 58 |
+| Lab01, bản sao Lab01 trong Lab04 và Lab04 System, mỗi bản | 51 | 0 | 48 | 99 |
+
+Kết quả unit lấy từ `artifacts/test-reports/20261224T022824321Z/unit-results.csv`, đối chiếu theo mã function và UTC. Kết quả system lấy từ cột `Status` trong `artifacts/lab04/evidence/lab01/20261224T023204714Z/results.csv`. Đã đối chiếu mã, tên, các bước, điều kiện và kết quả mong đợi của 99 ca với bản trích JSON dù SHA-256 khác nhau.
+
+Trong 51 ca Pass có 27 ca tích hợp backend, 13 ca giao diện dùng API giả và 11 ca SQL cô lập. Cột Note ghi phạm vi kiểm tra. Với 48 ca chỉ có kiểm tra hỗ trợ, cột Result và Test date để trống theo mẫu để tính Untested. Không có ca Fail để ghi thêm vào defect log.
+
+## Lịch sử ngày 21/12/2026
+
 Các đường dẫn `evidence/` bên dưới ghi lại lần chạy cục bộ ngày 21/12/2026; file sinh ra không được đưa vào Git. Các lần chạy mới lưu trong `artifacts/lab04/evidence/` theo quy định dự án.
 
 Ngày ghi nhận: **21/12/2026**. Bốn workbook `Movie_Ticket_Lab04_*.xls` trong thư mục này là bản bàn giao Lab04. Các file mẫu và Lab01/Lab02/Lab03 gốc được giữ nguyên.
@@ -44,7 +57,7 @@ Không dùng database phát triển hoặc kết quả unit để suy ra Pass ch
 
 ## Lần chạy lại bằng script Lab04 — 21/12/2026
 
-`run-lab04.ps1` ở cùng thư mục chạy lại các bài test và ghi kết quả vào `evidence/20261221T033511Z/`. `run.json` ghi commit `1edbe9bb4b1f9cc1c2945b79851163cf93323ffc`, worktree đang có thay đổi chưa commit, thời gian UTC và exit code từng bước.
+Script Lab04 tại thời điểm đó chạy lại các bài test và ghi kết quả vào `evidence/20261221T033511Z/`. `run.json` ghi commit `1edbe9bb4b1f9cc1c2945b79851163cf93323ffc`, worktree đang có thay đổi chưa commit, thời gian UTC và exit code từng bước.
 
 | Lớp kiểm thử | Kết quả lần chạy lại | Bằng chứng trong `evidence/20261221T033511Z/` | Giới hạn |
 | --- | --- | --- | --- |
@@ -61,4 +74,6 @@ Build backend trước G1 có exit code 0 trong `run.json`; `backend-package.log
 
 Lần chạy `evidence/lab01/20261221T035045082Z/` ghi **1 Pass ở lớp browser UI với API Catalog giả (`TC-3.3-05`) và 98 Not Run**, không có Fail/Blocked. `results.csv`, `run.json`, TestCafe JSON và log ở cùng thư mục. Kết quả này chưa chứng minh tích hợp Catalog thật hoặc thực thi đủ 99 ca hệ thống, nên **chưa chuyển kết quả vào workbook Lab04**. Các ca còn lại có thủ tục chạy thủ công qua `--show`/`run-lab01-manual.mjs` nhưng chưa có quan sát thực tế.
 
-Sau khi chuyển script vào đúng Lab04, lệnh `run-lab04.ps1 -Only Lab01` đã chạy thành công; manifest chung ở `evidence/20261221T035534033Z/run.json`, kết quả 99 ca ở `evidence/lab01/20261221T035534207Z/`. Kết quả vẫn là 1 UI-mock Pass và 98 Not Run, không thay đổi workbook system.
+Sau khi chuyển script vào đúng Lab04, lần chạy riêng Lab01 đã thành công. Manifest chung ở `evidence/20261221T035534033Z/run.json`, kết quả 99 ca ở `evidence/lab01/20261221T035534207Z/`. Kết quả vẫn là 1 UI-mock Pass và 98 Not Run, không thay đổi workbook system.
+
+Các lần chạy mới dùng `npm run test:lab01` từ gốc dự án. Xem [hướng dẫn Node.js](README.md) để chọn từng phần và xuất báo cáo.

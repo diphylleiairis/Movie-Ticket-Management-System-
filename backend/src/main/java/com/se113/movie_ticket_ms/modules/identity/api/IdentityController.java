@@ -88,7 +88,15 @@ public class IdentityController {
     @PostMapping("/login")
     public Map<String, Object> login(@Valid @RequestBody Login input, HttpServletRequest request, HttpServletResponse response) {
         limits.check("login:" + IdentityService.normalizeEmail(input.email()), 15);
-        var account = identity.authenticate(input.email(), input.password());
+        Account account;
+        try {
+            account = identity.authenticate(input.email(), input.password());
+        } catch (IdentityException.VerificationRequired pending) {
+            response.setStatus(pending.status());
+            response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+            return Map.of("code", pending.code(), "message", pending.getMessage(),
+                "challengeId", pending.challengeId());
+        }
         boolean remember = Boolean.TRUE.equals(input.rememberMe());
         var session = request.getSession(true);
         request.changeSessionId();
