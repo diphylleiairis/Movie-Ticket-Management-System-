@@ -10,7 +10,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-/** Lab02 v1.2 F07. Evidence matching is pure in-memory logic. */
+/** Lab02 v1 (MTMS_Lab02_Unit_Test_Cases_v1.xls) F07. Evidence matching is pure in-memory logic. */
 class Lab03PaymentMatchesTests {
     private static final UUID PA1 = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
     private static final UUID B1 = UUID.fromString("00000000-0000-0000-0000-0000000000b1");

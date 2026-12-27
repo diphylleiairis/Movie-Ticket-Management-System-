@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/** Lab02 v1.2 F02-F04. Dependencies are mocks; no database or storage is contacted. */
+/** Lab02 v1 (MTMS_Lab02_Unit_Test_Cases_v1.xls) F02-F04. Dependencies are mocks; no database or storage is contacted. */
 class Lab03CatalogTests {
     private static final UUID M1 = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
     private static final UUID M2 = UUID.fromString("00000000-0000-0000-0000-0000000000a2");

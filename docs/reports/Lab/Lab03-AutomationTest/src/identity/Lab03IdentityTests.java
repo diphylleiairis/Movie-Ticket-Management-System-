@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/** Lab02 v1.2 F05-F06. Mocked collaborators isolate the service branches. */
+/** Lab02 v1 (MTMS_Lab02_Unit_Test_Cases_v1.xls) F05-F06. Mocked collaborators isolate the service branches. */
 class Lab03IdentityTests {
     private static final UUID ACCOUNT_ID = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
     private static final UUID CHALLENGE_ID = UUID.fromString("00000000-0000-0000-0000-0000000000c1");

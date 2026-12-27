@@ -120,6 +120,7 @@
 	<build>
 		<directory>${project.basedir}/../../../../artifacts/lab03-maven</directory>
 		<sourceDirectory>${project.basedir}/../../../../backend/src/main/java</sourceDirectory>
+		<testSourceDirectory>${project.basedir}/src</testSourceDirectory>
 		<plugins>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
@@ -129,6 +130,9 @@
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-compiler-plugin</artifactId>
 				<configuration>
+					<testIncludes>
+						<testInclude>**/Lab03*Tests.java</testInclude>
+					</testIncludes>
 					<!-- VS Code Code Runner writes selected methods beside their source class. -->
 					<testExcludes>
 						<testExclude>**/tempCodeRunnerFile.java</testExclude>

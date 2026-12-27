@@ -8,7 +8,7 @@ import java.util.HexFormat;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Lab02 v1.2 F08-F09. Uses a synthetic key only. */
+/** Lab02 v1 (MTMS_Lab02_Unit_Test_Cases_v1.xls) F08-F09. Uses a synthetic key only. */
 class Lab03TicketQrTokensTests {
     private final String keys = "{\"v1\":\"" + Base64.getEncoder().encodeToString(new byte[32]) + "\"}";
     private final TicketQrTokens qr = new TicketQrTokens(keys);

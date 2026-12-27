@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/** Lab02 v1.2 F10-F12. Repository is mocked; transaction and SQL guards need separate integration tests. */
+/** Lab02 v1 (MTMS_Lab02_Unit_Test_Cases_v1.xls) F10-F12. Repository is mocked; transaction and SQL guards need separate integration tests. */
 class Lab03VenueManagementTests {
     private static final UUID H1 = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
     private static final UUID C1 = UUID.fromString("00000000-0000-0000-0000-0000000000b1");

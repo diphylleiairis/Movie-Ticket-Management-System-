@@ -5,7 +5,7 @@ import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Lab02 v1.2 F01: each method corresponds to one documented UTC. */
+/** Lab02 v1 (MTMS_Lab02_Unit_Test_Cases_v1.xls) F01: each method corresponds to one documented UTC. */
 class Lab03BookingSettingsTests {
     private static final Instant TIME = Instant.parse("2026-12-20T10:00:00Z");
 
