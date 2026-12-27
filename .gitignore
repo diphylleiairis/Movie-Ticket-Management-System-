@@ -1,5 +1,6 @@
 # Generated test output
-# /artifacts/
+**/artifacts/
+*.class
 
 # Local Figma design reference cache
 /docs/figma/
