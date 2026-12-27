@@ -8,9 +8,9 @@ const read = file => readFileSync(file, 'utf8').replace(/\r\n?/g, '\n');
 const isTest = file => /^[A-Za-z_]\w*Tests?\.java$/.test(file);
 
 export function selectJava(input, snippet) {
-  const cwd = [backend, lab03].find(dir =>
-    relative(join(dir, 'src/test/java'), input).split(sep)[0] !== '..');
-  if (!cwd) throw new Error('Chỉ hỗ trợ test trong backend hoặc Lab03/src/test/java.');
+  const cwd = [[backend, 'src/test/java'], [lab03, 'src']].find(([dir, source]) =>
+    relative(join(dir, source), input).split(sep)[0] !== '..')?.[0];
+  if (!cwd) throw new Error('Chỉ hỗ trợ test trong backend/src/test/java hoặc Lab03/src.');
   if (isTest(basename(input))) return { cwd, selector: basename(input, '.java') };
 
   const text = (snippet ?? read(input)).trim();

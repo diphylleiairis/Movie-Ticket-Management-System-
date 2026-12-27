@@ -4,7 +4,7 @@
 
 | Workbook | Pass | Fail | Untested | Tổng |
 | --- | ---: | ---: | ---: | ---: |
-| Lab02 v1.2 và Lab04 Unit, mỗi bản | 58 | 0 | 0 | 58 |
+| Lab02 v1 và Lab04 Unit, mỗi bản | 58 | 0 | 0 | 58 |
 | Lab01, bản sao Lab01 trong Lab04 và Lab04 System, mỗi bản | 51 | 0 | 48 | 99 |
 
 Kết quả unit lấy từ `artifacts/test-reports/20261224T022824321Z/unit-results.csv`, đối chiếu theo mã function và UTC. Kết quả system lấy từ cột `Status` trong `artifacts/lab04/evidence/lab01/20261224T023204714Z/results.csv`. Đã đối chiếu mã, tên, các bước, điều kiện và kết quả mong đợi của 99 ca với bản trích JSON dù SHA-256 khác nhau.
@@ -23,8 +23,8 @@ Ngày ghi nhận: **21/12/2026**. Bốn workbook `Movie_Ticket_Lab04_*.xls` tron
 | --- | --- |
 | Nhiệm vụ Lab04, bốn loại biểu mẫu | `Lab4-PerformTestAndReport.docx`; các mẫu `.xls` cùng thư mục |
 | 99 ca kiểm thử hộp đen, thao tác và expected | `../Lab01-WritingBlackBoxTestCase/Movie_Ticket_Lab01_Black_Box_Test_Cases.xls` |
-| 12 function và 58 UTC, điều kiện và expected | `../Lab02-WritingUnitTestCase/Movie_Ticket_Lab02_Unit_Test_Cases_v1.2.xls` |
-| Mã tự động kiểm thử 58 UTC | `../Lab03-AutomationTest/src/test/java/` và `../Lab03-AutomationTest/README.md` |
+| 12 function và 58 UTC, điều kiện và expected | `../Lab02-WritingUnitTestCase/MTMS_Lab02_Unit_Test_Cases_v1.xls` |
+| Mã tự động kiểm thử 58 UTC | `../Lab03-AutomationTest/src/` và `../Lab03-AutomationTest/README.md` |
 | Yêu cầu nghiệp vụ và tiêu chí đối chiếu | `../../Software_Requirements_Specification.docx`, `../../../requirements/business-rules.md`, `../../../test/test-plan.md`, `../../../../tests/test-cases/`, `../../../../tests/traceability/` |
 | Kết quả thực thi unit | Sáu file `TEST-*Lab03*Tests.xml` trong `artifacts/lab03-maven/surefire-reports/`; bản chụp của lần chạy Lab04 ở `artifacts/lab04/unit/` |
 | Cấu hình test độc lập | `../../../setup/running-tests.md`, container PostgreSQL `movie-ticket-g1-tests`, database `g1_browser_tests` |
