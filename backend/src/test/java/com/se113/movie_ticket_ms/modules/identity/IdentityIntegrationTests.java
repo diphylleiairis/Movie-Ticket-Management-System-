@@ -281,7 +281,14 @@ class IdentityIntegrationTests {
         assertEquals("PENDING_VERIFICATION", jdbc.queryForObject("select status from movie_app.users", String.class));
         assertFalse(jdbc.queryForObject("select password_hash from movie_app.users", String.class).contains("Password123"));
         var login = postJson("login", Map.of("email", email, "password", "Password123"), null);
+        assertEquals(403, login.getResponse().getStatus());
         assertEquals("EMAIL_NOT_VERIFIED", body(login).get("code").asText());
+        assertEquals(challenge, body(login).path("challengeId").asText());
+        mvc.perform(get("/api/v1/identity/me").session((MockHttpSession) login.getRequest().getSession()))
+            .andExpect(status().isUnauthorized());
+        var wrong = postJson("login", Map.of("email", email, "password", "WrongPassword123"), null);
+        assertEquals(401, wrong.getResponse().getStatus());
+        assertFalse(body(wrong).has("challengeId"));
         assertEquals(200, postJson("email-verification/confirm", Map.of("challengeId", challenge, "code", sentCode), null).getResponse().getStatus());
         login = postJson("login", Map.of("email", email, "password", "Password123", "rememberMe", true), null);
         assertEquals(200, login.getResponse().getStatus());
@@ -358,12 +365,14 @@ class IdentityIntegrationTests {
         assertThrows(RuntimeException.class, () -> identity.verify(challenge, sentCode));
     }
 
-    @Test void resendSupersedesOldChallengeAndCode() {
+    @Test void resendSupersedesOldChallengeAndCode() throws Exception {
         UUID old = register(); String oldCode = sentCode;
         assertThrows(RuntimeException.class, () -> identity.resend(old));
         jdbc.update("update movie_app.email_verifications set created_at=now()-interval '2 minutes'");
         UUID next = identity.resend(old);
         assertNotEquals(old, next);
+        var resumed = postJson("login", Map.of("email", email, "password", "Password123"), null);
+        assertEquals(next.toString(), body(resumed).path("challengeId").asText());
         assertThrows(RuntimeException.class, () -> identity.verify(old, oldCode));
         identity.verify(next, sentCode);
         assertEquals("ACTIVE", jdbc.queryForObject("select status from movie_app.users", String.class));
@@ -578,6 +587,20 @@ class IdentityIntegrationTests {
         return mvc.perform(post("/api/v1/admin/users/staff/" + id + "/password-reset").session(csrf.session())
             .header("X-CSRF-TOKEN", csrf.value()).contentType("application/json")
             .content(JSON.writeValueAsString(Map.of("newPassword", newPassword)))).andReturn();
+    }
+
+    @Test void lab01ProfileCannotTargetAnotherCustomer() throws Exception {
+        var session = passwordSession();
+        String other = "other-profile@example.test";
+        var challenge = identity.register("Other Customer", other, "Password123");
+        identity.verify(challenge, sentCode);
+        var login = postJson("login", Map.of("email", other, "password", "Password123", "rememberMe", false), null);
+        assertEquals(200, login.getResponse().getStatus());
+        var second = (MockHttpSession) login.getRequest().getSession();
+        var before = body(mvc.perform(get("/api/v1/identity/profile").session(second)).andExpect(status().isOk()).andReturn());
+        var update = postJson("profile", Map.of("id", before.get("id").asText(), "fullName", "Changed Name", "phone", "0901234567"), session);
+        assertTrue(List.of(200, 400, 403).contains(update.getResponse().getStatus()));
+        assertEquals(before, body(mvc.perform(get("/api/v1/identity/profile").session(second)).andExpect(status().isOk()).andReturn()));
     }
 
     @Test void customerProfilePersistsAndKeepsTheCurrentSession() throws Exception {

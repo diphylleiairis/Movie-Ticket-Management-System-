@@ -86,3 +86,17 @@ test('Pagination and Location changes preserve Movie/date and reset Cinema/page'
  await t.expect(params).eql({movie:'public-film',on:'2037-08-01',locationId:'south'});
  await t.expect(seen.some(query=>query.movieId===movie.id&&query.locationId==='south'&&query.on==='2037-08-01'&&query.page==='0'&&!query.cinemaId)).ok();
 });
+
+for (const [id, index, label] of [
+  ['TC-3.6-02', 1, 'Sold Out'], ['TC-3.6-03', 2, 'Temporarily unavailable'],
+]) {
+  test(id, async t => {
+    mixed = true;
+    const slot = Selector('[data-public-showtime-id]').nth(index);
+    await t.navigateTo(base + '/movie-showtime?movie=public-film&on=2037-08-01')
+      .expect(slot.innerText).contains(label)
+      .expect(slot.find('button').hasAttribute('disabled')).ok()
+      .expect(slot.find('a').exists).notOk();
+    if (index === 2) await t.expect(slot.innerText).notContains('Sold Out');
+  });
+}

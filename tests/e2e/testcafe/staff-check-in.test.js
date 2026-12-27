@@ -210,3 +210,17 @@ test.requestHooks(RequestMock().onRequestTo(api('identity/me')).respond({}, 401,
     await t.navigateTo(base + '/staff/checkin?showtime=show-1')
       .expect(visit()).eql({ path: '/login', search: '?returnTo=%2Fstaff%2Fcheckin%3Fshowtime%3Dshow-1' });
   });
+
+const passwordWrites = RequestLogger(api('identity/password-change'));
+test.requestHooks(staff, passwordWrites)('TC-3.1-19', async t => {
+  const dialog = Selector('dialog');
+  await t.resizeWindow(375, 812).navigateTo(base + '/staff')
+    .click(Selector('button[aria-label="Open staff navigation"]'))
+    .click(button('Change password'))
+    .typeText(dialog.find('input[name="currentPassword"]'), 'Current123')
+    .typeText(dialog.find('input[name="newPassword"]'), 'Replacement123')
+    .typeText(dialog.find('input[name="confirmation"]'), 'Mismatching123')
+    .click(dialog.find('button').withExactText('Change password'))
+    .expect(dialog.find('[role="alert"]').innerText).contains('do not match')
+    .expect(passwordWrites.count(() => true)).eql(0);
+});

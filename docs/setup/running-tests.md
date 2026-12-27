@@ -1,5 +1,18 @@
 # Running tests
 
+## VS Code Code Runner
+
+Open the repository root, install npm dependencies and use JDK 21. Save the file
+before selecting a complete JUnit method (including its declaration) in a
+`*Test.java` or `*Tests.java` file under backend or Lab03. Use **Run Code**
+(Ctrl+Alt+N on Windows). With no selection, the Maven wrapper runs that class.
+Keep the default Code Runner temporary filename `tempCodeRunnerFile` so Maven
+excludes the snippet from test compilation. Integration tests still need their
+isolated database and environment variables in the VS Code process. The launcher
+reports an all-skipped run as unsuccessful.
+
+For browser selections see [TestCafe Run Code](../../tests/e2e/testcafe/README.md#vs-code-run-code).
+
 G10 uses the same loopback PostgreSQL container. Create an isolated database
 `g10_tests`, then run the Maven selection from `backend` with JDK 21:
 
@@ -87,6 +100,75 @@ See [Identity setup](../design/identity.md) for the full database preparation.
 
 Spring Boot reads the root `.env` file automatically. The `test` profile prefers `TEST_DB_URL`, `TEST_DB_USER`, and `TEST_DB_PASSWORD`. If those variables are absent, the current startup smoke test uses the existing `POSTGRES_*` values from `.env`; you do not need to enter database variables in the terminal. Before adding tests that write or delete data, configure `TEST_DB_*` for a separate test database.
 
+### Backend test reports
+
+Run these commands from the repository root with JDK 21. The Node runner uses
+the Maven Wrapper and selects the JUnit unit and security suites that run
+without PostgreSQL. The reports command starts with fresh Allure results and
+JaCoCo execution data.
+
+```powershell
+npm.cmd run test:backend
+npm.cmd run test:backend:reports
+npm.cmd run test:backend:quality
+```
+
+`test:backend` runs JUnit only. `test:backend:quality` runs the reports command
+followed by PIT.
+
+- **Allure** shows JUnit outcomes, duration and failure details. The Maven
+  plugin downloads the report generator on first use. To view the latest
+  results in a browser, run `.\mvnw.cmd -Ptest-reports allure:serve` from `backend`.
+- **JaCoCo** shows line and branch coverage for the tests that ran. Open
+  `artifacts/backend-test-reports/jacoco/index.html` from the repository root.
+  The same directory contains `jacoco.xml`.
+
+If JUnit fails, Maven exits before generating reports. Generate reports from the
+results already collected by running
+`.\mvnw.cmd -Ptest-reports jacoco:report allure:report` from `backend`.
+The generated Allure HTML is under `artifacts/backend-test-reports/allure/`.
+For database-backed coverage, select the relevant integration suites with
+`-Dtest` after preparing their isolated database as documented above and below.
+
+### Combined test report
+
+From the repository root on Windows, with JDK 21, Chrome, dependencies installed
+and the dedicated `movie-ticket-g1-tests` container running, use:
+
+```powershell
+npm.cmd run test:reports
+```
+
+The combined run includes the database-independent backend suites, frontend
+Vitest, Lab03 unit tests, and Lab04 Browser, Pages, G1 and Lab01. It writes
+one Allure report and the Lab03 PIT report to
+`artifacts/test-reports/<run-id>/`. Its `run.json` records phase exit codes.
+Lab01 cases without automation appear as skipped. Integration suites outside
+Lab04, load tests and live provider checks use their dedicated commands.
+
+### Backend mutation testing
+
+Run PIT on its own from the repository root:
+
+```powershell
+npm.cmd run test:backend:mutation
+```
+
+PIT runs the backend's database-independent tests against modified bytecode.
+Open `artifacts/backend-test-reports/pit/index.html` from the repository root or
+read `mutations.xml` in the same directory. A killed mutation was detected by
+a test. Review surviving and uncovered mutations for missing assertions or
+execution paths. For a quicker run focused on one package, run the Maven Wrapper
+from `backend`:
+
+```powershell
+.\mvnw.cmd -Pmutation-tests '-Dpit.target.classes=com.se113.movie_ticket_ms.modules.catalog.application.*' test-compile pitest:mutationCoverage
+```
+
+The initial configuration records both coverage and mutation results without
+minimum-score build thresholds. Browser acceptance remains a separate TestCafe
+run.
+
 ## Frontend: component tests, lint and build
 
 Return to the repository root and run:
@@ -169,16 +251,13 @@ provisioned-role boundaries. The runner uses `g2_identity_browser_tests`, instal
 the V1-V7 generated target only if empty, requires V7 on reuse, and seeds two
 synthetic provisioned users with local-only test passwords.
 
-Default browser: `chrome:headless`. To see the browser, set this before running
-the browser check or Identity runner:
+To see the browser in an Identity run:
 
 ```powershell
-$env:IDENTITY_TEST_BROWSER = 'chrome'
-npm.cmd run test:e2e:identity
+npm.cmd run test:e2e:identity -- --browser true
 ```
 
-Use `Remove-Item Env:IDENTITY_TEST_BROWSER -ErrorAction SilentlyContinue` to return
-to the default. Logs and failure screenshots are in `artifacts/identity-e2e/`.
+Logs and failure screenshots are in `artifacts/identity-e2e/`.
 
 ### Page recovery, account and admin dashboard: twenty workflows
 
@@ -207,27 +286,28 @@ the separate Identity suite.
 To see the browser:
 
 ```powershell
-$env:PAGE_TEST_BROWSER = 'chrome'
-npm.cmd run test:e2e:pages
+npm.cmd run test:e2e:pages -- --browser true
 ```
 
-Return to headless:
+Pass `--browser false` to force headless Chrome. With neither flag, the runners
+default to headless Chrome and still honor their existing browser environment
+variables. The command-line option takes precedence for the current run.
 
 ```powershell
-Remove-Item Env:PAGE_TEST_BROWSER -ErrorAction SilentlyContinue
-npm.cmd run test:e2e:pages
+npm.cmd run test:e2e:browser -- --browser true
+node tests/test-data/run-g6-e2e.mjs --browser true
+node tests/test-data/run-g4-checks.mjs --ui-regression --browser true
 ```
 
-`PAGE_TEST_BROWSER` only controls page recovery. `IDENTITY_TEST_BROWSER` controls
-Identity and the browser connection check. These PowerShell environment changes
-apply to the current terminal session.
+The same option applies to G1 and G3–G6 E2E runners and the G3–G5 checks that
+launch browser suites.
 
 To target a frontend you have already started and pass other TestCafe CLI options,
 use the project wrapper. Set `FRONTEND_URL` if its URL differs from the default
 `http://127.0.0.1:5173`:
 
 ```powershell
-node tests/test-data/run-testcafe.mjs chrome tests/e2e/testcafe/page-recovery.test.js --hostname 127.0.0.1 --disable-native-automation
+node tests/test-data/run-testcafe.mjs --browser true tests/e2e/testcafe/page-recovery.test.js --hostname 127.0.0.1 --disable-native-automation
 ```
 
 ### BrowserConnectionError / E1063

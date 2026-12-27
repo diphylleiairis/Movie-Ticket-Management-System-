@@ -39,6 +39,8 @@ async function postIdentity(action: "login" | "logout" | "register" | "password-
 		});
 		const result = await readJson(response);
 		if (!response.ok) {
+			if (action === "login" && response.status === 403 && result.code === "EMAIL_NOT_VERIFIED"
+				&& typeof result.challengeId === "string" && result.challengeId.trim()) return result;
 			if (action === "password-change" && typeof result.message === "string") throw new Error(result.message);
 			if (action.startsWith("email-change")) {
                 if (response.status === 401) throw new Error("Your session expired. Sign in again to change email.");
