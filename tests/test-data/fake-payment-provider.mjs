@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto';
 // External deterministic provider, isolated from application persistence.
 // Control endpoints require the same local-only fixture authentication.
 export async function startFakePaymentProvider(port=18089,secret='g6-browser-fixture') {
- const orders=new Map(),refunds=new Map();let nextStatus='PENDING';
+ const orders=new Map(),refunds=new Map();let nextStatus='PENDING',refundStatus='SUCCESS';
  const stats={creates:0,refunds:0};
  const evidence=(order,status)=>({eventId:`${order.attemptId}:${status}`,attemptId:order.attemptId,bookingId:order.bookingId,
   orderReference:order.attemptId,captureReference:status==='SUCCESS'?`capture-${order.attemptId}`:null,
@@ -16,6 +16,7 @@ export async function startFakePaymentProvider(port=18089,secret='g6-browser-fix
    const body=chunks.length?JSON.parse(Buffer.concat(chunks).toString()):null;
    const path=new URL(req.url,'http://127.0.0.1').pathname;let response;
    if(path==='/fixture/next'){nextStatus=body.status;response={ok:true};}
+   else if(path==='/fixture/refund-status'){refundStatus=body.status;response={ok:true};}
    else if(path==='/fixture/stats')response={...stats,orders:[...orders.values()]};
    else if(path==='/orders'&&req.method==='POST'){
     stats.creates++;let order=orders.get(body.attemptId);
@@ -24,11 +25,12 @@ export async function startFakePaymentProvider(port=18089,secret='g6-browser-fix
    }else if(path.startsWith('/orders/')){
     const id=path.split('/')[2],order=orders.get(id);if(!order){res.writeHead(404).end();return;}
     if(path.endsWith('/outcome')){order.status=body.status;order.capturedAt=new Date().toISOString();}
+    if(path.endsWith('/evidence')){order.override=body;}
     if(path.endsWith('/cancel')&&order.status==='PENDING')order.status='CANCELLED';
-    response=evidence(order,order.status);
+    response={...evidence(order,order.status),...order.override};
    }else if(path.startsWith('/refunds/')){
     const key=path.split('/')[2];if(req.method==='POST'){
-     stats.refunds++;if(!refunds.has(key))refunds.set(key,{status:'SUCCESS',reference:key,occurredAt:new Date().toISOString(),amount:body.amount,currency:body.currency});
+     stats.refunds++;if(!refunds.has(key))refunds.set(key,{status:refundStatus,reference:key,...(refundStatus==='SUCCESS'?{occurredAt:new Date().toISOString()}:{}),amount:body.amount,currency:body.currency});
     }
     response=refunds.get(key);if(!response){res.writeHead(404).end();return;}
    }else {res.writeHead(404).end();return;}
