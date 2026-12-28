@@ -19,6 +19,7 @@
 		"dev:frontend": "npm run dev --workspace frontend",
 		"dev:frontend:local": "npm run dev --workspace frontend -- --mode local-db",
 		"test:backend": "node scripts/test-backend.mjs unit",
+		"test:unit": "node docs/reports/Lab/Lab03-AutomationTest/run-lab03.mjs test",
 		"test:backend:reports": "node scripts/test-backend.mjs reports",
 		"test:backend:mutation": "node scripts/test-backend.mjs mutation",
 		"test:backend:quality": "npm run test:backend:reports && npm run test:backend:mutation",
