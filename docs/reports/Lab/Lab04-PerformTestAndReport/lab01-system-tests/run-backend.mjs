@@ -32,7 +32,8 @@ if (groups.has('G5IntegrationTests')) {
   }
 }
 const selectors = [...groups].map(([suite, methods]) => suite + '#' + [...methods].join('+'));
-const [command, ...args] = maven(['-Dtest=' + selectors.join(','), 'test']);
+// Package the same checked sources used by the live browser run; never reuse a stale JAR.
+const [command, ...args] = maven(['-Dtest=' + selectors.join(','), 'package']);
 const start = Date.now();
 const result = spawnSync(command, args, { cwd: backend, env, stdio: 'inherit' });
 if (result.error) throw result.error;
@@ -43,4 +44,5 @@ const rows = cases.map(item => ({
   status: item.status === 'Skipped' ? 'Blocked' : item.status,
 }));
 writeFileSync(join(out, 'backend-results.json'), JSON.stringify(rows, null, 2));
+writeFileSync(join(out, 'backend-build.json'), JSON.stringify({ exitCode: result.status ?? 1 }));
 process.exitCode = result.status ?? 1;

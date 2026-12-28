@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { liveResult } from './lab01-live-results.mjs';
 
 const folder = dirname(fileURLToPath(import.meta.url));
 const root = resolve(folder, '../../../../..');
@@ -10,6 +11,7 @@ const source = resolve(folder, '../../Lab01-WritingBlackBoxTestCase/Movie_Ticket
 const baseline = JSON.parse(readFileSync(join(folder, 'lab01-cases.json'), 'utf8'));
 const { automated, sql } = JSON.parse(readFileSync(join(folder, 'lab01-automation.json'), 'utf8'));
 const backend = JSON.parse(readFileSync(join(folder, 'lab01-backend.json'), 'utf8'));
+const live = JSON.parse(readFileSync(join(folder, 'lab01-live.json'), 'utf8'));
 const mapping = { ...automated, ...backend, ...Object.fromEntries(sql.map(id => [id, { level: 'isolated-sql-test-clock' }])) };
 if (Object.keys(mapping).length !== Object.keys(automated).length + Object.keys(backend).length + sql.length) {
   throw new Error('Duplicate Lab01 case mapping.');
@@ -19,6 +21,10 @@ if (sha !== baseline.sourceSha256) console.warn('WARNING: Lab01 workbook SHA-256
 const cases = baseline.cases;
 if (cases.length !== 99 || new Set(cases.map(item => item.id)).size !== 99) throw new Error('Expected 99 unique Lab01 IDs.');
 if (Object.keys(mapping).some(id => !cases.some(item => item.id === id))) throw new Error('Automation mapping contains an unknown Lab01 ID.');
+for (const id of Object.keys(live)) {
+  if (!backend[id]) throw new Error('Live Lab01 ID must retain its supporting backend mapping: ' + id);
+  mapping[id] = { ...mapping[id], level: 'browser-real-backend', live: live[id] };
+}
 
 const args = process.argv.slice(2);
 const option = name => {
@@ -57,6 +63,7 @@ if (allureResults) mkdirSync(allureResults, { recursive: true });
 const tests = selected.map(item => automated[item.id]).filter(Boolean);
 const backendTests = selected.map(item => backend[item.id]).filter(Boolean);
 const sqlIds = selected.map(item => item.id).filter(id => sql.includes(id));
+const liveIds = selected.map(item => item.id).filter(id => live[id]);
 
 function runChecks(name, command, commandArgs, env = {}) {
   const result = spawnSync(command, commandArgs, {
@@ -80,6 +87,25 @@ if (backendTests.length) {
 const sqlResults = sqlIds.length ? runChecks('sql', process.execPath, ['tests/test-data/check-database-alignment.mjs'], {
   LAB01_SQL_IDS: JSON.stringify(sqlIds), LAB01_SQL_REPORT: join(out, 'sql-results.json'),
 }) : [];
+let liveEntries = [], liveCrashed = false;
+let liveBuildReady = false;
+try { liveBuildReady = JSON.parse(readFileSync(join(out, 'backend-build.json'), 'utf8')).exitCode === 0; } catch {}
+if (liveIds.length && liveBuildReady) {
+  console.log('Lab01: complete live browser/API procedures');
+  const result = spawnSync(process.execPath, [join(folder, 'run-live.mjs'), out], {
+    cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
+    env: { ...process.env, LAB01_LIVE_IDS: JSON.stringify(liveIds) },
+  });
+  const output = [result.stdout, result.stderr, result.error].filter(Boolean).join('\n');
+  writeFileSync(join(out, 'live.log'), output); process.stdout.write(output);
+  try { liveEntries = JSON.parse(readFileSync(join(out, 'live-testcafe.json'), 'utf8')).fixtures.flatMap(f => f.tests); }
+  catch { liveEntries = []; }
+  liveCrashed = result.status !== 0 && !liveEntries.some(test => test.errs?.length);
+}
+else if (liveIds.length) {
+  liveCrashed = true;
+  writeFileSync(join(out, 'live.log'), 'Live checks blocked: backend package did not complete for this run. See backend.log.\n');
+}
 let entries = [];
 let crashed = false;
 if (tests.length) {
@@ -112,11 +138,12 @@ for (const item of selected) {
     const partial = test.level === 'backend-support';
     const name = isSql ? 'sql' : 'backend';
     rows.push({ id: item.id, group: item.group, level: test.level, checkStatus,
-      status: partial && checkStatus === 'Pass' ? 'Not Run' : checkStatus,
+      status: live[item.id] ? liveResult(item.id, liveEntries, checkStatus, liveCrashed)
+        : partial && checkStatus === 'Pass' ? 'Not Run' : checkStatus,
       durationMs: matching.reduce((sum, check) => sum + Math.round(Number(check.seconds ?? 0) * 1000), 0),
       reason: checkStatus === 'Blocked' ? 'Missing or skipped check. See ' + name + '.log'
-        : (partial ? 'Supporting check only. ' : '') + (test.testName ?? item.id),
-      evidence: name + '-results.json; ' + name + '.log' });
+        : (live[item.id] ? 'Live procedure plus supporting check. ' : partial ? 'Supporting check only. ' : '') + (test.testName ?? item.id),
+      evidence: name + '-results.json; ' + name + '.log' + (live[item.id] ? '; live-testcafe.json; live.log; live-screenshots/' : '') });
   } else {
     const matching = entries.filter(entry => entry.name === test.testName);
     const status = matching?.length === 1
@@ -144,7 +171,7 @@ for (const item of selected) {
 const csv = value => `"${String(value ?? '').replaceAll('"', '""')}"`;
 writeFileSync(join(out, 'results.csv'), ['ID,Group,Status,Level,Reason,Evidence,CheckStatus',
   ...rows.map(row => [row.id, row.group, row.status, row.level, row.reason, row.evidence, row.checkStatus ?? row.status].map(csv).join(','))].join('\n') + '\n');
-const checksPassed = rows.filter(row => (row.checkStatus ?? row.status) === 'Pass').length;
+const checksPassed = rows.filter(row => row.level === 'browser-real-backend' ? row.status === 'Pass' : (row.checkStatus ?? row.status) === 'Pass').length;
 const supporting = rows.filter(row => row.level === 'backend-support' && row.checkStatus === 'Pass').length;
 console.log('Lab01 IDs with passing checks: ' + checksPassed + '/' + selected.length + ' (supporting only: ' + supporting + ')');
 const counts = Object.fromEntries(['Pass', 'Fail', 'Blocked', 'Not Run'].map(status => [status, rows.filter(row => row.status === status).length]));
