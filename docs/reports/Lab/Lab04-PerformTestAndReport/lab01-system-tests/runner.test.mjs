@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { liveResult } from './lab01-live-results.mjs';
 
 const cwd = fileURLToPath(new URL('.', import.meta.url));
 const read = name => readFileSync(new URL(name, import.meta.url));
@@ -34,4 +35,16 @@ test('missing or invalid filters cannot launch the full suite', () => {
     assert.equal(result.status, 1);
     assert.match(result.stderr, /requires a value|Unknown Lab01 case/);
   }
+});
+
+test('live procedures never pass on backend success alone or incomplete browser evidence', () => {
+  const id = 'TC-3.1-01', pass = { name: id, errs: [], skipped: false };
+  assert.equal(liveResult(id, [], 'Pass'), 'Blocked');
+  assert.equal(liveResult(id, [pass, pass], 'Pass'), 'Blocked');
+  assert.equal(liveResult(id, [{ ...pass, skipped: true }], 'Pass'), 'Blocked');
+  assert.equal(liveResult(id, [pass], 'Blocked'), 'Blocked');
+  assert.equal(liveResult(id, [pass], 'Pass', true), 'Blocked');
+  assert.equal(liveResult(id, [pass], 'Fail'), 'Fail');
+  assert.equal(liveResult(id, [{ ...pass, errs: [{}] }], 'Pass'), 'Fail');
+  assert.equal(liveResult(id, [pass], 'Pass'), 'Pass');
 });

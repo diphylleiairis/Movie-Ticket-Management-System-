@@ -350,14 +350,14 @@
     "level": "backend-support"
   },
   "TC-3.8-04": {
-    "suite": "MyTicketsTests",
-    "testName": "historyUsesInclusiveShowtimeCutoff",
-    "level": "backend-support"
+    "suite": "G6IntegrationTests",
+    "testName": "lab01HistoryIncludesExactThirtyDayBoundary",
+    "level": "backend-integration"
   },
   "TC-3.8-05": {
-    "suite": "MyTicketsTests",
-    "testName": "historyUsesInclusiveShowtimeCutoff",
-    "level": "backend-support"
+    "suite": "G6IntegrationTests",
+    "testName": "lab01HistoryHidesAfterBoundaryWithoutDeletingPurchase",
+    "level": "backend-integration"
   },
   "TC-3.1-22": {
     "suite": "AdminManagementSecurityTests",

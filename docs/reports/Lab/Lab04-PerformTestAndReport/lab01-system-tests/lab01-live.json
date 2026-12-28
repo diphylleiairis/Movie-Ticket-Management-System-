@@ -1,0 +1,186 @@
+{
+  "TC-3.1-01": {
+    "testName": "TC-3.1-01",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.1-07": {
+    "testName": "TC-3.1-07",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.1-02": {
+    "testName": "TC-3.1-02",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.1-04": {
+    "testName": "TC-3.1-04",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.1-08": {
+    "testName": "TC-3.1-08",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.1-09": {
+    "testName": "TC-3.1-09",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.1-11": {
+    "testName": "TC-3.1-11",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.1-14": {
+    "testName": "TC-3.1-14",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.1-18": {
+    "testName": "TC-3.1-18",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-02-02": {
+    "testName": "TC-02-02",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-02-05": {
+    "testName": "TC-02-05",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.3-01": {
+    "testName": "TC-3.3-01",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.3-02": {
+    "testName": "TC-3.3-02",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-02-06": {
+    "testName": "TC-02-06",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-02-07": {
+    "testName": "TC-02-07",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-02-10": {
+    "testName": "TC-02-10",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.8-03": {
+    "testName": "TC-3.8-03",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.3-04": {
+    "testName": "TC-3.3-04",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.3-06": {
+    "testName": "TC-3.3-06",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.4-01": {
+    "testName": "TC-3.4-01",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.5-01": {
+    "testName": "TC-3.5-01",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.6-01": {
+    "testName": "TC-3.6-01",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.6-04": {
+    "testName": "TC-3.6-04",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.6-06": {
+    "testName": "TC-3.6-06",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.6-07": {
+    "testName": "TC-3.6-07",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.6-08": {
+    "testName": "TC-3.6-08",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.12-04": {
+    "testName": "TC-3.12-04",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.1-20": {
+    "testName": "TC-3.1-20",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.7-05": {
+    "testName": "TC-3.7-05",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.7-06": {
+    "testName": "TC-3.7-06",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.7-07": {
+    "testName": "TC-3.7-07",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.7-09": {
+    "testName": "TC-3.7-09",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.8-01": {
+    "testName": "TC-3.8-01",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.8-02": {
+    "testName": "TC-3.8-02",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.9-01": {
+    "testName": "TC-3.9-01",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.10-01": {
+    "testName": "TC-3.10-01",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.10-02": {
+    "testName": "TC-3.10-02",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.10-04": {
+    "testName": "TC-3.10-04",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.11-01": {
+    "testName": "TC-3.11-01",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.11-02": {
+    "testName": "TC-3.11-02",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.11-07": {
+    "testName": "TC-3.11-07",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.13-01": {
+    "testName": "TC-3.13-01",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.13-02": {
+    "testName": "TC-3.13-02",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.13-03": {
+    "testName": "TC-3.13-03",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.13-04": {
+    "testName": "TC-3.13-04",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  },
+  "TC-3.1-22": {
+    "testName": "TC-3.1-22",
+    "scope": "Real browser/API, isolated PostgreSQL, local provider fixtures"
+  }
+}

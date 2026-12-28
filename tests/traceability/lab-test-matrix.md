@@ -1,5 +1,7 @@
 # Ma trận đối chiếu kiểm thử Lab
 
+> Bảng dưới là kết quả lịch sử ngày 24/12/2026, giữ nguyên để truy vết. Ngày 28/12 đã bổ sung 46 thủ tục TestCafe dùng backend thật và 2 kiểm tra biên lịch sử vé; xem [mapping hiện tại](lab01.md) và báo cáo `run.json` của lượt chạy mới. Các dòng Not Run bên dưới không tự cập nhật theo mã test mới.
+
 Ngày chạy 24/12/2026. Vị trí mã nguồn theo commit `384cbd0`. [Mở ma trận Excel](../../docs/reports/Lab/Lab04-PerformTestAndReport/Ma_tran_doi_chieu_test_Lab.xlsx).
 
 Cột **Ô Result** áp dụng cho cả bản gốc và bản Lab04. Dòng CSV tính cả hàng tiêu đề. Với test tham số hóa, liên kết dẫn đến dòng khai báo dữ liệu của ID. Các ID có thể dùng chung phương thức.

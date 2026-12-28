@@ -91,6 +91,8 @@ class G6IntegrationTests {
     @Autowired MockMvc mvc;
     @Autowired org.springframework.transaction.PlatformTransactionManager manager;
     @Autowired com.se113.movie_ticket_ms.modules.tickets.infrastructure.TicketQrTokens qr;
+    @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
+    com.se113.movie_ticket_ms.modules.tickets.infrastructure.CustomerTicketRepository historyReader;
     UUID actor,showtime,cinema;List<UUID> seats;
     @BeforeAll static void schema(@Autowired JdbcTemplate jdbc)throws Exception{
         assertTrue(Set.of("g6_tests", "g10_tests").contains(jdbc.queryForObject("select current_database()", String.class)));
@@ -913,6 +915,33 @@ class G6IntegrationTests {
         assertEquals(first.id(),payments.start(actor,booking,key,"FAKE").id());assertEquals(2,creates.get());
         assertEquals(1,jdbc.queryForObject("select count(*) from movie_app.payment_attempts where is_active",Integer.class));
     }
+    @Test void lab01HistoryIncludesExactThirtyDayBoundary() throws Exception {
+        assertLab01HistoryBoundary(false);
+    }
+    @Test void lab01HistoryHidesAfterBoundaryWithoutDeletingPurchase() throws Exception {
+        assertLab01HistoryBoundary(true);
+    }
+    private void assertLab01HistoryBoundary(boolean after) throws Exception {
+        UUID booking = hold();
+        var attempt = payments.start(actor, booking, UUID.randomUUID(), "FAKE");
+        outcomes.put(attempt.id(), evidence(attempt, "SUCCESS"));
+        payments.reconcile(attempt.id());
+        var start = jdbc.queryForObject("select starts_at from movie_app.showtimes where id=?", java.sql.Timestamp.class, showtime).toInstant();
+        String before = jdbc.queryForObject("select row_to_json(t)::text from movie_app.tickets t where booking_id=?", String.class, booking);
+        // Control only the server-side history reader clock; real HTTP security/services/JDBC remain active.
+        // No operating-system clock or production database is modified.
+        org.mockito.Mockito.doReturn(start.plus(java.time.Duration.ofDays(30)).plusNanos(after ? 1 : 0))
+            .when(historyReader).now();
+        var result = body(mvc.perform(get("/api/v1/tickets/mine").with(principal(actor)))
+            .andExpect(status().isOk()).andReturn());
+        assertEquals(after ? 0 : 1, result.path("tickets").size());
+        if (!after) assertEquals(booking.toString(), result.path("tickets").get(0).path("bookingId").asText());
+        assertEquals(before, jdbc.queryForObject("select row_to_json(t)::text from movie_app.tickets t where booking_id=?", String.class, booking));
+        assertEquals("CONFIRMED", jdbc.queryForObject("select status from movie_app.bookings where id=?", String.class, booking));
+        assertEquals(2, jdbc.queryForObject("select count(*) from movie_app.booking_seats where booking_id=?", Integer.class, booking));
+        assertEquals(1, jdbc.queryForObject("select count(*) from movie_app.payment_attempts where booking_id=?", Integer.class, booking));
+    }
+
     @Test void repeatedAndConcurrentPayHaveOneDurableDispatch()throws Exception{
         UUID booking=hold(),key=UUID.randomUUID();
         var barrier=new CyclicBarrier(2);
